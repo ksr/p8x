@@ -493,10 +493,6 @@
 <contactref element="J1" pad="B24"/>
 <contactref element="J1" pad="B25"/>
 <contactref element="J1" pad="B26"/>
-<contactref element="J1" pad="B27"/>
-<contactref element="J1" pad="B28"/>
-<contactref element="J1" pad="B29"/>
-<contactref element="J1" pad="B30"/>
 <contactref element="U1" pad="14"/>
 <contactref element="U2" pad="14"/>
 <contactref element="U3" pad="10"/>
