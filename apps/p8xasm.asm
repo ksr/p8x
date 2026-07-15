@@ -32,7 +32,7 @@
 ;
 ; Conventions: P1 is the source cursor (preserved across helper calls); P3 is
 ; the system stack (never touched); helpers needing a 2nd pointer save P1 first.
-; Limits: ~850 symbols, 12-char names, 127-char source lines, single .org.
+; Limits: ~1097 symbols, 12-char names, 127-char source lines, single .org.
 ; =============================================================================
 
 ; ---- BIOS ---- (file I/O now goes entirely through the read/write streams)
@@ -120,12 +120,16 @@ FVAL    = $C881   ; .fill byte value (EMIT clobbers TMP, so .fill can't use it)
 ; source size is bounded by the disk, not RAM. That frees the old 6.5 KB source
 ; buffer for a much larger symbol table.
 ; Output is streamed to disk a sector at a time (via the BIOS SBUF), so there is
-; no output RAM buffer — output size is bounded by the disk too. All of the TPA
-; above the line buffer is the symbol table (~850 symbols).
+; no output RAM buffer — output size is bounded by the disk too.
 SECBUF  = $C900   ; one streamed source sector (512)
 LINEBUF = $CB00   ; current source line (NUL-terminated, <=127 chars)
-SYMTAB  = $CC00   ; 14-byte entries: name[12] + value[2]  (~850 symbols)
-SYMEND  = $FB00   ; symbol-table limit (stack lives above)
+; Symbol table: the assembler binary loads at $6A00 and is only ~4.3 KB, so the
+; whole gap from there up to the $C000 variable block is free. Parking the table
+; there ($8400..$C000 = ~1097 symbols) gives far more room than the old slot
+; above the buffers ($CC00..$FB00 = ~850), which a growing OS had outgrown — and
+; it leaves $CC00..$FEFF entirely to the descending hardware stack.
+SYMTAB  = $8400   ; 14-byte entries: name[12] + value[2]  (~1097 symbols)
+SYMEND  = $C000   ; symbol-table limit (= start of the variable block above)
 ; ---- ;#use include support (sequential append, mirroring mkasm.sh) ----
 ; A ;#use line records a name; at the source's EOF the recorded includes are read
 ; in turn (over the same SECBUF — the source is done), so their code lands AFTER
