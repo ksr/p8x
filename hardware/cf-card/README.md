@@ -75,5 +75,6 @@ the address decode (which page/region) is what keeps exactly one of them active 
 cycle.
 
 ## LEDs
-PWR (green), ACT (yellow — card selected / access in progress), DASP (green — CF
-present and active).
+PWR (green), ACT0 (yellow — drive 0 selected / access in progress), ACT1 (yellow,
+rev B — the same for drive 1), DASP (green — drive 0's CF present and active). The
+names are the silkscreen labels.

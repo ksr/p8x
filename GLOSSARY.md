@@ -13,7 +13,7 @@ across the P8X project. Authoritative sources where a term has one:
 
 | Term | Meaning |
 |------|---------|
-| **P8X** | The project: a hand-built 8-bit microcoded TTL CPU (~130 74HCT chips, 8-slot DIN 41612 backplane) — and, since 2026-08, the same microarchitecture on an FPGA. |
+| **P8X** | The project: a hand-built 8-bit microcoded TTL CPU (about 150 chips, 137 of them fitted 74HCT logic, on an 8-slot DIN 41612 backplane) — and, since 2026-08, the same microarchitecture on an FPGA. |
 | **FPGA** | Field-Programmable Gate Array. The [`fpga/`](fpga/) track implements P8X on one, running the same microcode; a parallel build, not a replacement for the TTL cards. |
 | **RTL** | Register-Transfer Level — the Verilog description of the hardware in `fpga/rtl/`. |
 | **co-sim** | Co-simulation: running the same program on the RTL and on the C emulator and diffing their per-cycle architectural state. The emulator is the golden model, so a divergence names an exact microcycle. `fpga/sim/run.sh`. |
@@ -186,7 +186,7 @@ The word burned to the 4× 28C64 EPROMs and interpreted by the emulator. Bit map
 | **SIP9/16** | Single In-line Package (resistor networks). |
 | **DIN96 / DIN96C** | DIN 41612 96-pin: backplane receptacle / card edge connector (the `C` variant carries the MABC96R mounting holes). |
 | **HDR3/4/40** | 0.1″ pin headers, N pins. |
-| **TB4** | 4-position terminal block. |
+| **MSTBA-2** | 2-position 5.08 mm Phoenix MSTBA pluggable terminal block: the backplane's power entry, J11. (`gen_eagle.py`'s netlist keeps the first generation's 4-pin `TB4` header; `generators/bp_parts.py` puts the MSTBA in its place.) |
 | **LED5 / LEDARR8** | 3 mm LED footprint / 8-segment LED bar array (DIP). |
 | **OSC4** | Full-can oscillator (4-pin DIP-style). |
 | **SW2P / SW2** | 2-pin switch footprint / device (RESET/RUN/STEP). |

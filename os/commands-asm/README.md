@@ -1,6 +1,7 @@
 # commands-asm — hand-coded assembler versions of the /bin commands
 
-An experiment (branch `commands-asm`): rewrite the C `/bin` commands
+Begun 2026-07-08 as an experiment (on `main`; the twins have been the `/bin`
+default since 2026-08-20): rewrite the C `/bin` commands
 (`os/commands/*.c`, compiled by `p8cc`) as **hand-written P8X assembler**, to
 measure how much smaller carefully hand-coded asm is than the current `p8cc`
 codegen. This is the concrete data behind the backlog's "ASM vs C commands"

@@ -8,7 +8,13 @@ The files are **not** peers:
 | `gfx.v` | the **graphics display** — registers and the drawing engine. Since the SDRAM stages the framebuffer is NOT in here: pixels leave through the arbiter port (`e_*`) into the in-package SDRAM, and there is no palette (RGB565 direct colour, stage 6). Shared verbatim. |
 | `mdu_core.v` | THE muldiv datapath — the one silicon definition of the signed `(a*b)/c` contract (stage 8a), instantiated by both wrappers below. |
 | `p8x_mdu.v` | the CPU-facing **MDU** register wrapper at `$FF30` around `mdu_core`. |
-| `p8x_geom.v` | the **geometry engine** (`$FF40`, stage 8b): parameter file, SDRAM edge-list walker, transform + clip + project via its own `mdu_core`, drawing by mastering `gfx.v`'s registers; owns the page-flip state. |
+| `p8x_geom.v` | the **GL engine** behind the `$FF50` command port (stage 10; its own header): command FIFO, interpreter and walker, transform + clip + project via its own `mdu_core`, drawing by mastering `gfx.v`'s registers; owns the page-flip state. It grew out of the stage-8b geometry engine, whose `$FF40` interface was retired at stage 10b. |
+| `gtxt.v` | the **text-overlay plane**: a character generator composited over the GL bitmap at scanout (instantiated by `../tang-nano-20k/sdram/sdram_video.v`). |
+| `p8x_bridge.v` | the **card-edge bridge** FSM: takes the CPU's seat in the graphics-card build and drives the GL port from the serial protocol (`../tang-nano-20k/CARD-EDGE-DESIGN.md`). |
+| `trigtab.v` | sine and tangent ROMs for `p8x_geom.v`. **Generated** by `generators/gen_trig.py`; do not edit. |
+| `sdram_model.v` | a **simulation-only** behavioural stand-in for the SDRAM controller; the board builds the real one. |
+| `memmap.vh`, `chargen.vh`, `glkwtab.vh` | **generated** includes (by `gen_memmap.py`, `gen_chargen.py`, `gen_glkw.py`): the memory map as macros, the overlay's character ROM, the GL keyword ROM. |
+| `tb_gtxt.v` | an isolated bench for `gtxt.v`'s compositor against the emulator's formula. |
 | `video_rgb.v` | the pre-SDRAM 480x272 scanout. **Superseded** on the board by `../tang-nano-20k/sdram/sdram_video.v`; kept for the simulation wrappers. |
 | `p8x_soc.v` | a **simulation-only** wrapper. The board does not use this. |
 
@@ -25,7 +31,7 @@ produce, streaming identical GL bytes through the walker into this engine.
 
 Unlike the CPU, the graphics device **cannot be cycle-diffed**. The emulator draws
 instantaneously and never raises BUSY; the RTL takes thousands of clocks and does.
-A program that polls `GSTAT` therefore reads different values on the two by
+A program that polls `GLSTAT` (busy, bit 6) therefore reads different values on the two by
 design, so their CPU traces legitimately diverge. The framebuffer is what must
 agree, and nothing else about the engine's timing is visible to software.
 
@@ -70,7 +76,8 @@ iverilog -g2012 -o tb.vvp ../../rtl/video_rgb.v tb_scanout.v && vvp tb.vvp
 ```
 
 `tb_scanout.v` checks **which framebuffer pixel reaches which panel pixel**.
-`gfx.sh` only checks framebuffer *contents* and `tb_video.v` only frame *shape*,
+The GL battery (`c_gl_rtl_test.sh`) only checks framebuffer *contents* and
+`tb_video.v` only frame *shape*,
 so the mapping between them went untested — and a shift-width bug that blanked
 half of every byte reached hardware through exactly that gap.
 

@@ -1,10 +1,15 @@
 # Unix-style mount for the second CF
 
 **Status: SHIPPED — this is a design record, not a plan.** All five phases are in
-`main`: drive 1 is mounted at `/D1`, commands are drive-unaware, and the DOS-model
+`main`: drive 1 is mounted at `/d1`, commands are drive-unaware, and the DOS-model
 `0:`/`1:` machinery is gone. The behaviour it describes is live, so read it for the
 *reasoning*; for what the code does today, `os/p8xos.asm` and
 [p8x-monitor.md](p8x-monitor.md) are authoritative.
+
+The record below spells the mount `/D1` and the commands in capitals, from when the
+shell upper-cased its input. File names are case-sensitive now, and the mount name is
+the lowercase `d1` (`/d1`), which is what the firmware's mount compare in `FRESOLVE`
+matches (`firmware/p8xmon.asm`).
 
 
 ## Goal

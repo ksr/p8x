@@ -1,7 +1,7 @@
 # P8X Project Backlog
 
 Add ideas as they come; move items between sections as they progress.
-Last updated: 2026-10-04
+Last updated: 2026-12-01
 
 ## How to use
 - **NEXT** — committed, in rough priority order
@@ -49,7 +49,8 @@ remainder is why it is still here.
       - **Open, with the Tang Nano at hand:** (3) rebuild the `cpu` (+ `lcd`)
         bitstreams with the current firmware (`build.sh cpu`; needs oss-cad-suite);
         (4) load the board: the monitor takes commands, the OS boots. Until then the
-        committed `p8x_cpu.fs` (built 2026-09-12 with the old 8K firmware) stays
+        board's `p8x_cpu.fs` (a local build product, untracked since 2026-08-12; built
+        2026-09-12 with the old 8K firmware) stays
         consistent; the graphics-card personality (`card`, no CPU on chip) is
         unaffected.
 
@@ -151,17 +152,13 @@ remainder is why it is still here.
 > each of synthesise / P&R / pack, so `load` is unreachable after a failed build.
 
 - **Finder desktop (two-mode P4) — the rest of the app frame.** `finder.c` shipped
-  a full-screen file browser + full-screen launch (`SYS_EXEC`). Still to do:
-  - **Mouse** support (via lib_ptr, keyboard-only today). (The Apps menu -- press
-    `a` -- and the **FILE menu** -- press `f`: rename / duplicate / move / new
-    folder / delete -- both shipped 2026-09-10. The file ops delegate to
-    mv/cp/del/rmdir/mkdir through the launch-and-return chain, so P8XFS needs no
-    rename/rmdir primitive; `c_finder_fileops_test.sh`.)
+  a full-screen file browser + full-screen launch (`SYS_EXEC`); mouse support (2026-09-16)
+  and the FILE menu (2026-09-10) are done (BACKLOG-DONE.md). Still to do:
   - **Real pull-down menus.** The APPS and FILE menus are dropdowns picked by a
     letter, and the top bar is a key-hint strip -- not Mac-style press-drag-release
     pull-downs from named bar titles (the old tiled `desk` had those via lib_wm).
-    Apps should likewise take over the bar with a File/Quit pull-down. Pairs with
-    the mouse work above.
+    Apps should likewise take over the bar with a File/Quit pull-down. The mouse
+    it pairs with is done (2026-09-16).
   - (**Kermit shipped 2026-09-10** — `kermit send|recv /path` over the P3 second
     port ($FF08/$FF09), P5's last app; P5 is now complete. Term, Write, and the
     Paint/Image frame adaptation had already shipped. See the asm-twin note below.)
@@ -179,10 +176,6 @@ remainder is why it is still here.
     types, ACK/NAK + retransmit, the char-encoding (`tochar`/`ctl`/`unchar`) and
     the init-parameter negotiation. Decide whether that interop is wanted before
     building it; the current framing is fine for P8X-to-P8X.
-  - **Finder File menu.** The bar has an Apps dropdown (`a`) but no *File* menu;
-    the notes want one (open / duplicate / rename / move / quit) — pairs with the
-    rename/duplicate/move file ops above. Apps likewise should take over the bar
-    with a real File/Quit dropdown rather than the key-hint strip Write/Term draw.
   - **Retire the tiled `desk`/`wdesk`** once Finder covers their use; their FILES/
     launch logic carried forward, the tiling did not.
   - Real-serial arrow-key timing: `finder`'s ESC-sequence decode uses a bounded
@@ -358,16 +351,16 @@ remainder is why it is still here.
         bare LF into CR LF, so P8X no longer depends on a host tty doing it.
         Files and pipes are untouched (they route through `OUTCH` to a file or
         capture buffer and never reach `CONOUT`), and an existing CR LF is not
-        doubled (`TTYLST`). `TTYRAW` ($60A1) disables it for binary transfers.
+        doubled (`TTYLST`). `TTYRAW` ($60A1 then; `$1FA1` today) disables it for binary transfers.
         BASIC's private PUTC/GETC — a leftover from the retired standalone build
         — now tail-call the BIOS, so it inherits the same behaviour.
         The **standalone BASIC build** (`BASORG=$0000`, BASIC as the whole ROM) is
         now genuinely dead — it would fail at the BIOS call — and is marked RETIRED
         in `basic/README.md`. See the separate NEXT item for BASIC's CWD bug.
-      - **Not done:** nothing uses the board's 64 Mbit SDRAM — it turned out to be
-        unnecessary once the microcode ROM was compacted (see
-        `fpga/tang-nano-20k/mk_compact_ucode.py`), but it is there if a future
-        build wants more than 64K.
+      - **SDRAM:** the CPU's 64K did not need the board's 64 Mbit SDRAM once the
+        microcode ROM was compacted (see `fpga/tang-nano-20k/mk_compact_ucode.py`);
+        the graphics engine uses it since (the framebuffer, the command lists and
+        the glyph bank; `fpga/tang-nano-20k/sdram/`, graphics theory).
 
 - [~] **Second CF drive — FULL DUAL-VOLUME core DONE (2026-06-27); cross-drive
       single-command copy deferred.** Landed (emulator + firmware + OS, hardware
@@ -859,6 +852,13 @@ Nothing below has been built or measured.
       BLIT from there. Cosmetic (correctness is fine); revisit if VIEW gets
       real use. See docs/p8x-wm-design.md rung 13.
 - [ ] **PS/2 keyboard + mouse card (2026-09-04; the sketch).**
+      **Where it stands (2026-12-01):** the TTL card was designed and routed
+      2026-09-19 (rev A) with an ATmega1284P behind a latch bridge, not the
+      74HC164/161/574 receive path sketched below (`hardware/ps2-card/README.md`);
+      the emulator's `$FF58` window (`-ps2a`/`-ps2b`), `lib_ps2` and
+      `emulator/test/c_ps2_test.sh` exist. Still open: the FPGA-fabric receiver
+      (option 3), the bridge reverse channel and the card's build. The sketch as
+      written:
       A TTL bus card giving the machine native human input -- and,
       with the LCD-as-a-terminal entry, a fully HEAD-DOWN P8X: panel,
       keyboard, mouse, no Mac. Philosophy: hardware receives, software
@@ -985,21 +985,6 @@ Nothing below has been built or measured.
       fabric copy-rect (a real blitter rung, also what image GRAB
       wants). Keyboard stays the serial RX.
       Fits the FPGA-CPU era (idea 2): CPU and console on one board.
-- [ ] **Single-interface card: what remains after the BASIC migration
-      (2026-08-31).** DONE: the category-2 statements (LINE, BOX,
-      CIRCLE, CLS, PIXELW) emit GL -- chosen WINDOW-space
-      semantics (y up), full-screen window established by BASIC at
-      cold start and after the native RESETF (the raw port's is
-      DEGENERATE), PRMFIL shadowed at PRMSH so BOX/CIRCLE restore it,
-      everything records inside CLBEG/CLEND, bridge-proven (BURST
-      frames on the wire). BASIC's device door is down to the DMA gap:
-      PIXELR() read, IMAGE write, GTEXT's rasterizer. REMAINING for
-      the single-interface end state: (a) the C gfx library (lib_gfx
-      C+asm twins) still drives $FF20 -- same migration decision
-      there; (b) a GL pixel-read verb (IMAGER/PIXRD through the RB
-      FIFO, ~50-80 LUT); (c) the card-side blit (the faster-image-
-      transfer item) for IMAGE/GTEXT-class raw speed; then (d) the
-      $FF20 window can close for ~100-150 LUT net of the read verb.
 - [ ] **Burn the font into the card (successor board;
       2026-09-01).** Today the OS streams /FONT.GL to the glyph bank at boot
       (FONTLD) -- zero fabric cost, user-replaceable font, but the card
@@ -1062,15 +1047,6 @@ Nothing below has been built or measured.
       SDRAM rows; scanout pays 2 activations -- headroom exists), 768 KB
       framebuffer pages (page-flip bit moves), ~4x scanout bandwidth.
       Own design doc when a panel is actually in hand.
-- [ ] **Stage 9 candidates for the geometry engine (2026-08-20).** The 8b
-      engine (STAGE8B-DESIGN.md) deliberately left rungs: colour per edge
-      (the engine draws white-only; a per-edge or per-list pen), a list-base
-      register / multiple lists (one fixed list at $100000 today), indexed
-      meshes (shared vertices instead of 12 bytes per edge), camera helpers
-      (sin/cos stays software by design — but a matrix-compose helper could
-      live in lib_g3d), and BASIC statements over the engine (needs arrays
-      or a statement-level world builder). Filled faces / hidden lines are
-      a different algorithm class — their own design first.
 - [ ] **BASIC could use the MDU (2026-08-20).** Interpreter multiply/divide
       still runs the software loops; routing them through $FF30 (with the
       probe-and-fallback idiom from lib_g3d) would speed every arithmetic
@@ -1367,7 +1343,7 @@ Nothing below has been built or measured.
         - **Done — the move idioms (the big win):** `PHW`/`PLW` + `LPW1`/`LPW2`
           (pure microcode, −15.3%) and now **`MOVW`** (the mem→mem move, adds the
           PT2 scratch pointer — software done 2026-06-27, −3.6% more; hardware
-          regen pending). See the PROTOTYPED note below and the MOVW item. 67% of
+          done in the register bank's rev D, 2026-10-11). See the PROTOTYPED note below and the MOVW item. 67% of
           instructions were `LDA`/`STA` (16-bit data shuffled byte-by-byte through
           A); the rev-D ops together are now ~−18–19% off compiled command size.
         - **DROPPED — generic memory inc/dec & 16-bit ALU (`INCM`/`DECM`/`ADDW`).**
@@ -1390,8 +1366,8 @@ Nothing below has been built or measured.
           done, so frame-relative addressing is the next size win to prototype.
         - **Hardware:** `MOVW`+`PT2` (separate item below) — the biggest single
           idiom, the only one needing a chip. **Software done 2026-06-27**
-          (microcode/emulator/assembler/p8cc.py); register-bank schematic regen
-          pending.
+          (microcode/emulator/assembler/p8cc.py); register-bank hardware done
+          (rev D, 2026-10-11).
 
       **PROTOTYPED & MEASURED (2026-06-26):** an empirical histogram of 5 compiled
       commands showed 67% of all instructions are `LDA`/`STA` — 16-bit data moved
@@ -1484,8 +1460,8 @@ Nothing below has been built or measured.
            buffer pair, and the count/load decoders (`U39`/`U40`) must produce
            `-CNT4/-CNT5` + `-LDL5/-LDH5`. ~10 chips, all on the regbank card, no
            backplane/control-card change. Documented in the regbank theory as
-           rev-D PENDING. **The remaining work is the `gen_eagle.py` schematic
-           regen + BOM + placement PDFs + DRC** — deliberately its own pass (canon
+           rev-D PENDING. **The remaining work was the `gen_eagle.py` schematic
+           regen + BOM + placement PDFs + DRC** (done: rev D, 2026-10-11) — deliberately its own pass (canon
            generator, no DRC backstop; the project warns against rushing bus-facing
            schematic edits).
         3. **`p8cc.c` does NOT yet emit MOVW** — its codegen is P1-indirect
@@ -1549,29 +1525,6 @@ Nothing below has been built or measured.
       board is built yet, this is free to design now. Tie the scope to whichever
       ISA additions (item above) prove worthwhile, so the hardware serves real
       instructions rather than speculative ones.
-
-- [ ] **Disassembler (reverse assembler): point it at an address block, get
-      assembler back.** A tool that walks a memory/file region and decodes each
-      byte stream back into P8X mnemonics + operands — the inverse of `p8xasm`.
-      Counterpart to the on-target ASM (#43); together they round-trip code on
-      the machine (DUMP shows hex, this shows instructions). Sketch:
-      - **Core:** a single opcode→(mnemonic, addressing-mode, length) table —
-        ideally *generated from the same source the assembler/emulator use* so it
-        can't drift (the ISA table is canon; don't hand-maintain a second copy).
-        Linear sweep from the start address: read opcode, look up length, format
-        the operand per its mode (`#imm`, `$abs`, `$zp`, relative-branch target
-        as `$abs` so output re-assembles), advance, repeat.
-      - **Output:** re-assemblable text — emit a leading `.org`, optional `addr:
-        bytes` columns (like a listing), and resolve branch displacements to
-        absolute targets. Round-trip test: `disasm` a known `.bin`, re-`p8xasm`
-        it, assert byte-identical (the strongest correctness check).
-      - **Where:** start as a **host tool** (`tools/p8xdis.py`, fast to iterate +
-        easy round-trip test in `make test`), then optionally an on-target `/BIN`
-        program (`disasm.c`) once the table can be shared — pairs with DUMP for
-        on-machine reverse-engineering. Caveat: pure linear sweep mis-decodes
-        data interleaved with code (no control-flow tracing) and can't recover
-        labels/comments — acceptable for a v1; a later pass could follow branches
-        to mark code vs. data.
 
 - [ ] **Optimize monitor/OS/BASIC hot paths with the rev-C T-operand ALU ops**
       (`LDT`/`ADDT`/`SUBT`/`CMPT`/etc.): these let you compute `A := A ⟨op⟩ T`
@@ -1689,8 +1642,8 @@ Nothing below has been built or measured.
           single `.org` (backward `.org` rejected). Multiple `.org` would need
           per-region output rather than one monotonic stream.
         - **ASM features not yet supported:** `.equ NAME,expr` form (only
-          `NAME = expr`), string escapes in `.ascii` (raw chars only), and
-          macros/conditional assembly (the host has none either).
+          `NAME = expr`) and macros/conditional assembly (the host has none
+          either). (String escapes in `.ascii`/`.asciiz` were added 2026-09-13.)
         - **Self-host check — DONE (2026-06-23).** ASM assembles its own ~37 KB
           source on-target to a binary byte-identical to the host build
           (`make test-asm-selfhost`).
@@ -1729,7 +1682,9 @@ Nothing below has been built or measured.
 - [ ] DS1302 RTC on I/O card → file timestamps. Footprints provisioned (see
       DONE): DS1302 (U16) + 32.768kHz crystal (X3) + coin cell (BT1) + a 3-wire
       breakout header (J3), all DNP. Remaining: connect the 3-wire to a CPU port
-      (reserved $FF08 / PORT DEC U2 Y3) — jumper J3 to spare port bits or add a
+      (not `$FF08`: that is ACIA2 since the I/O card's rev B, on PORT DEC U2 Y4; U2 Y3
+      decodes `$FF06`, unused on the card, where the emulator models its IRQ
+      generator) — jumper J3 to spare port bits or add a
       small latch/buffer — write the bit-banged DS1302 driver, and VERIFY the
       crystal + coin-cell land patterns against the real parts (placeholder THT
       footprints used).
@@ -1961,7 +1916,8 @@ with real analysis; the full reasoning is in
 - **Do NOT chase the last ~3.4% of native-cc code size** (temp reuse, peephole
   fusion such as `MOVW __ax,V` + `PHW __ax` -> `PHW V`). It needs lookahead /
   buffering in a single-pass emit-as-you-parse compiler, which grows cc.bin
-  (already 22.6 KB of the ~37 KB TPA, and it must fit WHILE compiling) and risks
+  (22.6 KB of the ~37 KB TPA when this was decided, 10,182 B since the 2026-09-13
+  rewrite, and it must fit WHILE compiling) and risks
   the miscompile class the code review found. The cheap wins are all taken —
   wc.c is 4617 instructions vs p8cc.py's 4467. Revisit only if a real command
   misses the TPA by a few KB. See "C compiler — Milestone A/B".

@@ -15,10 +15,10 @@ readiness against the emulator and the FPGA: **[RECONCILIATION.md](RECONCILIATIO
 | ALU | [alu-card/](alu-card/README.md) | A/B/T/T2 registers, 74181 ALU, shifter, FLAGS |
 | Memory | [memory-card/](memory-card/README.md) | 28C256 ROM (6 KB window, `$0000–$17FF`) + 2× 62256 SRAM, address decode (rev F) |
 | I/O | [io-card/](io-card/README.md) | Switches, LEDs, bus monitor, two 6850 ACIAs (`$FF04/05`, `$FF08/09`) with two DB9s (rev B) |
-| CF-IDE | [cf-card/](cf-card/README.md) | Two CompactFlash drives in 8-bit True IDE mode: `$FF10–$FF17` and `$FF18–$FF1F` (rev B) |
+| CF-IDE | [cf-card/](cf-card/README.md) | Two CompactFlash drives in 8-bit True IDE mode: `$FF10–$FF17` and `$FF18–$FF1F` (rev B); drive 1 waits on the port-base change in the firmware and emulator (BACKLOG NEXT item 1): both still select it with the device bit on `$FF10–$FF17` |
 | PS/2 | [ps2-card/](ps2-card/README.md) | Keyboard + mouse at `$FF58–$FF5F`: an ATmega1284P behind a latch bridge (rev A) |
 | Bus test | [bustest-card/](bustest-card/p8x-bustest-card-design.md) | Bring-up tool: a Raspberry Pi Pico drives the bus over USB, one microcycle at a time |
-| Backplane | [backplane/](backplane/p8x-backplane-design.md) | 8-slot passive 96-pin DIN 41612 bus (rev C2), 262 × 128 mm |
+| Backplane | [backplane/](backplane/p8x-backplane-design.md) | 8-slot passive 96-pin DIN 41612 bus (rev C3), 262 × 128 mm |
 
 The plug-in cards are all 280 × 140 mm, 4-layer (signals on the outer layers, GND
 and +5 V planes inside).

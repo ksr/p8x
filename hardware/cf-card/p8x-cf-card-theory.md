@@ -6,6 +6,19 @@ IDE/ATA protocol directly in True IDE mode, so this card is mostly **address
 decode + strobe generation + a data buffer** — it translates the CPU's
 read/write cycles into IDE register accesses.
 
+> **Rev B (2026-09-19): a second drive port.** The routed KiCad board (not yet
+> fabricated) also decodes **drive 1 at `$FF18–$FF1F`** (`-CS1` = page · A4 · A3,
+> `U6.2`) on its own header **J5**, with its own 74245 data buffer (`U10`), strobe
+> gates (`U11`, sharing the read/write pulses), pull-ups (`RN3`) and activity LED
+> (`LED6`, silk `ACT1`). Drive 0's control-block select (J2 pin 38, CS1) is tied
+> inactive, so drive 0 answers only `$FF10–$FF17`. The firmware and the emulator
+> still select drive 1 with the device bit on `$FF10–$FF17`; drive 1 on this card
+> needs the drive-selectable port base first (BACKLOG NEXT). The block diagram and
+> §3 show the single-drive (rev A) decode: in rev B the `U6.2` term that drove
+> J2.38 (`-CS1`) selects drive 1 instead, and `-CS0` goes straight to the `U5`
+> inverter (`SELP`) without the `U8` `-CFSEL` gate. Otherwise drive 1 repeats the
+> drive-0 circuit described below.
+
 > Source of truth: the `# CF-IDE CARD` section of
 > [`../../generators/gen_eagle.py`](../../generators/gen_eagle.py). Protocol/OS
 > detail: [p8x-cf-os-design.md](p8x-cf-os-design.md).

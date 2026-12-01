@@ -288,6 +288,7 @@ inputs): 0=never, 1=always, 2=C, 3=Z, 4=N, 5=V, 6=LT (N^V, signed A<B),
 | $FF06 | device-IRQ model | — | Emulator only: a write asserts a maskable IRQ (`IRQGEN`). On the TTL build the IRQ comes from the planned IRQ-controller card, not a store here. |
 | $FF08–$FF09 | I/O: 2nd ACIA | I/O | The Kermit / serial-terminal port (`ACIA2S`/`ACIA2D`) |
 | $FF10–$FF17 | CF-IDE | CF | 8-bit True IDE, memory-mapped task file |
+| $FF18–$FF1F | CF-IDE drive 1 | CF (rev B) | Second drive's task file on its own header J5 (cf-card rev B, 2026-09-19). Not yet used by the firmware or emulator: both still select drive 1 with the device bit on `$FF10–$FF17` (BACKLOG NEXT, CF drive 1 port base) |
 | $FF30–$FF3F | MDU (multiply/divide) | *(FPGA / emulator; no TTL card yet)* | `$FF30–$FF36` low regs + `$FF39–$FF3C` highs; `MDID`=`'M'` |
 | $FF50–$FF54 | GL graphics-language port | *(FPGA graphics card / emulator)* | `GLDATA/GLSTAT/GLRB/GLERR/GLID`; `GLID`=`'G'` |
 | $FF58–$FF5F | PS/2 keyboard + mouse | **PS/2** (routed in KiCad, not yet fabricated) | `PSADAT/PSAST/PSBDAT/PSBST/PSLINE/PSID`; `PSID`=`'K'`. See [ps2-card/](../ps2-card/README.md). |

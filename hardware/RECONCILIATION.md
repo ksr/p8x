@@ -5,7 +5,7 @@ A build-readiness pass over the `hardware/` boards against the current emulator
 machine. **Docs + bus-definitions only** — no CAD was regenerated (the `.sch` is
 the source of truth and `.brd` placement is hand work in Fusion).
 
-> **Update 2026-10-02 — where the items below stand now.** The boards moved to a
+> **Updates 2026-10-02 to 2026-11-27 — where the items below stand now.** The boards moved to a
 > KiCad flow on 2026-09-18 (the Eagle files are frozen in each board's
 > `eagle-deprecated/`), and every board is designed and routed there
 > ([KICAD-BOARDS.md](KICAD-BOARDS.md)); none has been fabricated yet.
@@ -13,6 +13,10 @@ the source of truth and `.brd` placement is hand work in Fusion).
 >   implements the 6 KB decode (`ROM !CE` gains the `A11·A12` term on spare gates;
 >   U10 covers `$1800–$7FFF`); see [memory-card/kicad/](memory-card/kicad/README.md).
 >   Only the frozen Eagle `.sch` keeps the old 8 KB decode.
+> - **Memory-card bus buffer — fixed 2026-11-26** (rev F, no new chips). `-BOE`
+>   was `AND(-RD, -MEMW)` alone, so a read of `$FF00–$FFFF` turned the 74245 (U3)
+>   on against the I/O, CF and PS/2 cards; it is now `OR(AND(-RD, -MEMW), IOPG)` on
+>   U11.4 and U7.4. See [memory-card/kicad/](memory-card/kicad/README.md).
 > - **PS/2 card — designed and routed** (rev A, 2026-09-19), as an ATmega1284P
 >   behind a latch bridge rather than the pure-TTL receiver listed below.
 > - **Second serial port — on the I/O card** (rev B, 2026-09-19): a second 6850 at
@@ -63,7 +67,10 @@ emulator and/or on the FPGA graphics card.
   build (2026-11-27): RTI's flag restore (DLD = 5) had no decoder output and no bus
   path into the flags, so the TTL build would have left the flags unchanged where
   the emulator and the FPGA restore them. Two chips added (U36 74HCT157, U37
-  74HCT00); see the ALU card README.
+  74HCT00); see the ALU card README. A second fault, fixed the same day: V sat in
+  U17 with Z and N and was clocked on LDZN, so every load cleared it and broke the
+  signed results of `ADDW`/`SUBW`/`CMPW`; V moved to U26's second half, clocked
+  with C on `LDF|LDFL` (no part added).
 - **I/O card.** `$FF00` switches / `$FF02` LEDs / `$FF04-05` ACIA unchanged. These
   ports are now named in the single-source memory map (`SWITCHES`, `LEDS`).
 - **CF-IDE card.** `$FF10-$FF17`, unchanged.
@@ -85,6 +92,10 @@ emulator and/or on the FPGA graphics card.
   Docs corrected 2026-09-17; the `.sch` regen is a CAD/Fusion step. (The overnight
   reconciliation missed this — it was an inventory + I/O-port pass, and the doc
   says "Rev E" while carrying an *earlier* Rev E decode.)
+  **Resolved:** the KiCad rev F board carries this decode (see the update above).
+- **Memory card — I/O-page bus contention (found and fixed 2026-11-26).** The rev F
+  data buffer U3 was enabled on every read, including `$FF00-$FFFF`; `-BOE` now
+  includes the I/O page (`IOPG`), on spare gates U11.4/U7.4.
 
 ## Gaps — subsystems with no TTL board yet
 
@@ -109,16 +120,18 @@ with its own DB9, designed and routed in KiCad, not yet fabricated.
   latched the raw pin.
 - **V flag is signed overflow** (rev C), derived on the ALU card by the sign-bit
   method (U34/U35) and modelled the same way in the emulator (hard rule 6). It was
-  hardwired 0 in rev A.
-- **FPGA runs at 9 MHz** (three fabric phases per microcycle) vs a ~50 MHz Fmax
-  ceiling; a clock-up milestone, not a board issue.
+  hardwired 0 in rev A. Since 2026-11-27 it is stored in U26's second half (clocked
+  with C), so loads keep it, as in the emulator.
+- **FPGA runs at 9 MHz** (three fabric phases per microcycle) vs an Fmax of
+  ~48 MHz CPU-only and 38.8 MHz with the graphics panel; a clock-up milestone, not
+  a board issue.
 
 ## Suggested build order
 
 1. **Backplane first** (everything plugs into it; a fab error there blocks all).
-2. The core cards as laid out — but **revise the memory-card ROM decode first**
-   (6 KB ROM + the `$1800-$1FFF` RAM island; see above) and regenerate its `.sch`,
-   and **reburn the microcode EPROMs** from the current `genucode.py`, before
+2. The core cards as laid out — the memory-card ROM decode (6 KB ROM + the
+   `$1800-$1FFF` RAM island; see above) is done in the KiCad rev F board — and
+   **reburn the microcode EPROMs** from the current `genucode.py`, before
    bring-up.
 3. **PS/2 card** — its KiCad board is generated and routed (0 unconnected); it is
    the one new card with a finished design and a working emulator/`lib_ps2`

@@ -9,8 +9,12 @@ so P8X can install its own disk over the serial console.
 | `term.py` | serial terminal that fixes P8X's bare-LF output (see below) |
 | `osload.asm` | writes N (<256) sectors to LBA 1.. and patches OSCNT — installs just the OS onto an already-formatted card |
 | `imgload.asm` | writes an arbitrary run of sectors from LBA 0 — clones a whole P8XFS image |
+| `imgsend.py` | the host half of `imgload.asm`: clones a disk image onto the board's microSD over serial (see below) |
+| `glbridge.py` | the graphics card's serial bridge protocol, host side (`../CARD-EDGE-DESIGN.md`): a library and a command-line driver of the card's GL port |
+| `test_glbridge.py` | `glbridge.py` against a mock card, no hardware |
+| `silicon_10gh.py`, `silicon_10ijk.py`, `silicon_blit.py`, `silicon_pixrd.py` | silicon checks over the card bridge for GL stages 10g/10h, 10i-k, `BLIT` and `PIXRD`: draw on the flashed card and read back the emulator's golden pixels |
 
-Both are RAM-resident blobs assembled at `$3000`:
+The two `.asm` loaders are RAM-resident blobs assembled at `$3000`:
 
 ```bash
 python3 assembler/p8xasm.py fpga/tang-nano-20k/tools/imgload.asm -o /tmp/imgload.bin --base 0x3000

@@ -27,7 +27,8 @@ maps `$1800–$1FFF` to the unwritable ROM chip — a build blocker once the OS
 touches its scratch there (see [`../p8x-memory-card-theory.md`](../p8x-memory-card-theory.md)
 ⚠ note). This KiCad board implements the corrected **rev F 6 KB decode**
 (`ROM = $0000–$17FF`, `$1800–$1FFF` is RAM), matching the emulator/OS. It adds
-**no new chips** — `mem_revf.py` rewires three spare gates on the imported netlist:
+**no new chips** — `mem_revf.py` rewires three spare gates on the imported netlist
+(and two more for the bus-buffer gating below):
 
 | Signal | Gate | Function |
 |--------|------|----------|
@@ -35,6 +36,19 @@ touches its scratch there (see [`../p8x-memory-card-theory.md`](../p8x-memory-ca
 | `ROM !CE` | U11.2 (spare '32 OR) | `OR(A13\|A14\|A15, P)` → ROM answers only `$0000–$17FF` |
 | `S` | U11.3 (spare '32 OR) | `OR(A13\|A14, P)` |
 | `-RAM2CE` | U7.3 (existing) | `NAND(!A15, S)` → U10 low-RAM widens to `$1800–$7FFF` |
+
+**Bus-buffer gating (2026-11-26, still no new chips).** `-BOE` (the data buffer
+U3's `!OE`) was `AND(-RD, -MEMW)` alone, so a read of `$FF00–$FFFF` turned U3 on
+and drove the undriven `MD0–7` onto `D0–7` against the I/O, CF and PS/2 cards.
+`mem_revf.py` now gates it with the I/O page, using two more gates:
+
+| Signal | Gate | Function |
+|--------|------|----------|
+| `IOPG` | U7.4 ('00 NAND as inverter) | `NOT -IOPG`, high in `$FF00–$FFFF` (U7.4 used to drive the RAM2 LED) |
+| `-BOE` | U11.4 (last spare '32 OR) | `OR(-ACC, IOPG)`, `-ACC = AND(-RD, -MEMW)` (U9.1) |
+
+The RAM2 LED (LED7, silk `RAML`) now sinks straight into `-RAM2CE`
+(VCC – `RS5` – LED – `-RAM2CE`) and needs no gate.
 
 The functional netlist itself is the canonical one from
 `generators/gen_eagle.py` (`CARDS["memory-card"]`, built by the shared `card()`

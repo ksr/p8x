@@ -1,5 +1,10 @@
 # Stage 8 — arithmetic to the fabric: the MDU, then the geometry engine
 
+> **HISTORICAL** (note 2026-12-01) — 8a shipped: the MDU at `$FF30` is in
+> every FPGA build (`fpga/rtl/p8x_mdu.v` over `mdu_core.v`). The 8b geometry
+> engine is `STAGE8B-DESIGN.md`; its `$FF40` interface was retired at stage
+> 10b. "Being built" below is as written at the time.
+
 Stage 7 measured the wall: a software muldiv is ~10k cycles even on its
 fast path, an edge costs ~130k, and twelve edges run at 13.9 fps. The DSP
 multipliers in the GW2AR-18 have been idle the whole time. Stage 8 moves

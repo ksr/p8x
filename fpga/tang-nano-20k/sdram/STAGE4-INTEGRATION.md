@@ -1,5 +1,10 @@
 # Stage 4 step 5 — the integration, written down before it is attempted
 
+> **HISTORICAL** (note 2026-12-01) — this integration was done; the plan is
+> kept as written. The device went single-mode at stage 5 and RGB565 at
+> stage 6 (`STAGE6-DESIGN.md`); see docs/p8x-graphics-theory.md for the
+> device as built.
+
 Every component exists and is independently proven. What remains is one
 coordinated edit across four files with **no green state in between**, which is
 why it is written out rather than started at the end of a session.

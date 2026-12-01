@@ -30,6 +30,9 @@ originated here.
 | U10–U13 | 28C64 | Microcode ROM, 4 × 8 bits = the 32-bit control word |
 | U14–U17 | 74374 | Pipeline register (latches the control word on CLK̄) |
 | U18 | 74161 | Microcode step counter |
+| U19 | 74HCT86 | XOR: `NV = FN^FV` for the signed-compare conditions (rev C) |
+| U20 | 74244 | IRQ forcing buffer — footprint only, **DNP** (rev C) |
+| U21 | 7474 | IRQ pending / IE flip-flops — footprint only, **DNP** (rev C) |
 | X1 | 4 MHz osc | Master clock source |
 
 ## How it works
@@ -80,6 +83,20 @@ based on the FCOND field, and feeds it into ROM address bit 12. This is how a
 single opcode can branch to two different microcode paths (taken vs not-taken)
 without any extra sequencing logic — the condition literally selects a different
 ROM page.
+
+Inputs 6 and 7 are the signed-compare conditions (rev C): U19 (74HCT86) makes
+`NV = FN^FV` (signed `<`), and a spare OR gate in U6 makes `NVZ = NV | FZ`
+(signed `≤`). See the theory doc §4.7.
+
+### Interrupt footprints (U20, U21 — DNP)
+U20 (74244) and U21 (7474) are placed on the board but **not populated**. They are
+provisioned so an interrupt controller can be added after fabrication without a
+respin. Only the safe connections are wired: U20's inputs carry the fixed `$08`
+pattern with its outputs held high-Z (`!G1 = !G2 = VCC`), and the `IRQ` bus line
+(B29) reaches U21. The bus-critical parts — driving `$08` onto the data bus, the
+service/enable sequencer and the memory-read suppression — are deliberately not
+wired: they must be designed and proven (DRC, breadboard) first. Leave U20 and U21
+empty; see the theory doc §4.9 and BACKLOG.
 
 ## Control word layout (32 bits)
 See [p8x-system-design.md §3.2](../../docs/p8x-system-design.md) for the full bit map, and

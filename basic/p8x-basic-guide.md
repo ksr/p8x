@@ -23,8 +23,8 @@ real serial console.
 
 ### Versions of BASIC
 
-The same interpreter ships four ways (identical language; they differ only in
-where the code and its data live and how you start it):
+The same interpreter has been built three ways, two of them current (identical
+language; they differ only in where the code and its data live and how you start it):
 
 | Build | Code | Data | Invoked by |
 |-------|------|------|------------|
@@ -256,9 +256,9 @@ back compares exactly against the `RGB()` you drew with:
 emission* — the PGC port, never the device) is the easy way to use it:
 
 ```basic
-10 COLOR 1
+10 COLOR 31,63,31
 20 GTEXT 4,250,2,"P8X BASIC"    : REM window coords, absolute 2x
-30 COLOR 2
+30 COLOR 31,0,0
 40 GTEXT 4,236,1,"SCORE "+S$    : REM any string expression
 ```
 
@@ -338,18 +338,15 @@ registers and issue one command, so a filled box costs the same handful of
 instructions as an empty one. That is why there is no speed penalty for `FILL`,
 and why these statements are far faster than the equivalent `POKE` loop.
 
-`GTEXT` is the exception, and deliberately so. The display has no text command,
-and adding one would mean a font ROM and a glyph state machine in the FPGA, which
-that build has no room for. So BASIC walks the glyph itself and issues one device
-operation per lit pixel — fast enough for labels and titles, and it needs no
-bitstream change at all, which is why `GTEXT` reached the board as nothing more
-than a new `BASIC.BIN`.
+`GTEXT` works the same way: since 2026-09-01 it is pure GL emission, a short
+command sequence ending in the card's own `TEXT` verb, which strokes the
+boot-loaded font (see *Text on the screen* above). BASIC no longer walks the
+glyphs pixel by pixel.
 
-Pen colours are chosen from 4096; the defaults are 0 black, 1 white, 2 red,
-3 green. Every drawing command the device implements is now reachable from
-BASIC; the one exception is its built-in self-test, which exists only in the
-emulator (see [BACKLOG.md](../BACKLOG.md)) and can be triggered with `POKE` —
-see the port table below.
+The pen is a direct RGB565 colour (`COLOR r,g,b` or one packed value; see
+*Colours* above), not a number into a palette. Every drawing command the card
+implements is reachable from BASIC. The emulator-only self-test pattern
+(`SELFTEST`) was retired 2026-09-01 with the old device register window.
 
 ### The graphics language (3D)
 
@@ -519,9 +516,10 @@ FOR I=1 TO 3 : PRINT I; : NEXT   ->  123
 
 `RUN` (execute the stored program from the lowest line), `LIST`, `NEW`,
 `SAVE "NAME"` / `LOAD "NAME"` (persist the program to the CompactFlash
-filesystem — ROM/disk builds; see *Editing a program* above),
+filesystem — disk and run-from-OS builds; see *Editing a program* above),
 `HELP` (print the supported statements, commands, functions, and operators),
-and `BYE` (leave BASIC — returns to the monitor in the ROM/disk builds).
+and `BYE` (leave BASIC — returns to the OS in the run-from-OS build, to the
+monitor in the disk build).
 
 ## Data files
 
@@ -572,7 +570,7 @@ disk and run-from-OS builds (the standalone whole-ROM build has no card access).
 | 65280 / `$FF00` | switch input port (`PEEK`) |
 | 65282 / `$FF02` | LED output port (`POKE`) |
 | 65284–65285 / `$FF04–05` | 6850 ACIA status / data |
-| 65360–65367 / `$FF50–57` | the graphics display's GL port (see below) |
+| 65360–65364 / `$FF50–54` | the graphics display's GL port (see below) |
 
 So `POKE 65282, 170` lights an LED pattern, and `PRINT PEEK(65280)` reads the
 switches.
@@ -690,7 +688,7 @@ so `10 REM (unbalanced "quotes` is accepted.
 - Data files: one channel open at a time, one value per record; `EOF(n)` tests
   for end of file — see *Data files*.
 - No `DATA`/`READ`, `DIM`, `DEF FN`, `ON…GOTO`, or `WHILE`.
-- Numbers are decimal only on input; `PRINT` shows signed decimal.
+- Numbers are decimal or `0x` hex on input; `PRINT` shows signed decimal.
 
 These reflect what `p8xbasic.asm` implements today; see [README](README.md) and
 the project `BACKLOG.md` for what may come next.
