@@ -14,7 +14,7 @@ The authoritative human-readable bus pinout is in **[p8x-bus-definition.md](p8x-
 which is generated from the same `busnet()` function as the Eagle CAD files.
 The machine-authoritative source is `generators/gen_eagle.py`.
 
-Summary for quick reference (rev C2):
+Summary for quick reference (rev C3):
 
 | Pin | Row A | Row B | Row C |
 |-----|-------|-------|-------|
@@ -34,18 +34,19 @@ A27–A30 = FC/FZ/FN/FV (flag lines; were SPARE0–3 in rev C1).
 rev C3: C27–C30 = PSEL2/LDZN/SHCIN/SETC and B27 = CLRC (were SPARE4–8).
 rev C: B28 = BSEL (ALU B-input mux select, was SPARE9), B29 = IRQ (interrupt
 request, was SPARE10); SPARE11 remains on B30.
-**rev D: B3–B26 alternate** — odd pins stay GND (guard between signal pairs),
+**rev C (2026-06-19): B3–B26 alternate** — odd pins stay GND (guard between signal pairs),
 even pins (B4,B6,…,B26) are spare bus lines SPARE12–SPARE23, routed slot-to-slot
 for future expansion without a backplane re-spin. See p8x-bus-definition.md for
 the authoritative per-pin map.
 
 Signal positions are unchanged from rev B wherever they existed, so only the
 power pins moved. **Rev B cards are incompatible** (rev B grounded B2; rev C
-puts +5V there). The memory card schematic has been regenerated as rev C.
+puts +5V there). The memory card schematic was regenerated for rev C at the time;
+the current memory card is the KiCad rev F board.
 
 Current budget: DIN 41612 pins are rated ~2 A each → 6 parallel +5V pins and
-~18 ground pins (the 6 pins on rows 31–32 plus the 12 odd-pin B-row guards; rev D
-reassigned the 12 even B-row pins from GND to spare lines) carry a 3–4 A system
+~18 ground pins (the 6 pins on rows 31–32 plus the 12 odd-pin B-row guards; the
+2026-06-19 rev C change reassigned the 12 even B-row pins from GND to spare lines) carry a 3–4 A system
 with comfortable margin and low connector drop.
 
 ## 2. PCB Construction — this is where the crosstalk battle is won

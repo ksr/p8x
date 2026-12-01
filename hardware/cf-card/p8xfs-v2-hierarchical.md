@@ -52,7 +52,8 @@ on an 8-bit machine: CD just follows LBAs, never re-derives anything.
 ## 2. Path Resolution
 
 Syntax: `/BIN/UTILS/DUMP.BIN` (absolute) or `UTILS/DUMP.BIN` (relative to
-the current directory). Case: shell upcases everything on input.
+the current directory). Case: names are case-preserved and case-sensitive (the BIOS
+`FNORM` keeps the case; the shell does not upcase names).
 
 Algorithm (one shared sector buffer, no recursion needed):
 
@@ -79,7 +80,7 @@ buffer `SBUF` at `$1D00`, and the hierarchical code is built.)
 | Variable | Purpose |
 |---|---|
 | CWDLBA (4) | Start LBA of current directory |
-| CWDPATH (64) | Maintained textual path for the prompt, updated by CD |
+| CWDPATH (48) | Maintained textual path for the prompt, updated by CD |
 
 Prompt becomes: `/BIN/UTILS> `
 

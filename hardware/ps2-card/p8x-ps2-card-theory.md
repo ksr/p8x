@@ -236,7 +236,7 @@ decoupling-cap rule).
 - **DLD:** 7 = write (`MEMW`) — the two status registers latch the transmit line
   drive bits.
 - **Address:** `$FF58-$FF5F` (recorded in
-  [`p8x-bus-definition.md`](../backplane/p8x-bus-definition.md) §6 and the
+  [`p8x-bus-definition.md`](../backplane/p8x-bus-definition.md) §5 and the
   memory-map generator before use).
 
 ## 8. Known issues / verify

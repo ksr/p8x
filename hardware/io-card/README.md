@@ -86,5 +86,6 @@ watch the address and data buses change one microcycle at a time.
 - **DLD:** 7 = write (`MEMW`) — the active port latches D0–D7
 
 ## LEDs
-PWR (green), IOSEL (yellow — an I/O port is selected), plus the LED output port and
+PWR (green), SEL (yellow — an I/O port is selected; silkscreen `SEL`, `IOSEL` in
+the netlist), plus the LED output port and
 the 24-bit bus-monitor banks.
