@@ -96,16 +96,17 @@ knowing the monitor's internal addresses. These entry points are **stable**:
 | `$012D` | FPUTB | append byte `A` to the write stream (flushes a full sector automatically) |
 | `$0130` | FCLOSE | flush the partial sector + register file `FNAME` (length = bytes written); `C=1` if root full |
 | `$0133` | FRESOLVE | resolve path at `P1` (`/a/b`) → set the directory extent + leaf `FNAME`; a following `FFIND`/`FOPEN` runs in that dir; `C=1` on a bad path |
-| `$0136` | FNORM | format the string at `P1` into `FNAME` (≤12 chars, upper-cased, space-padded; stops at NUL/space) |
+| `$0136` | FNORM | format the string at `P1` into `FNAME` (≤12 chars, case-preserved, space-padded; stops at NUL/space; names are case-sensitive) |
 | `$0139` | FOPENDIR | begin iterating the directory at path `P1` (`""`/`"/"` = root); `C=1` if not a directory |
 | `$013C` | FNEXT | next live entry → `FNAME`/`FFLAG`/`LBA`/`FLEN`; `C=1` at end (skips deleted entries) |
 | `$013F` | FLOADAT | bulk-read `FLEN` bytes from sector `LBA` into `(P1)`, a whole sector at a time (the fast "slurp a file" primitive; EDIT + the OS loader use it) |
 | `$0142` | FOPENDIRAT | begin iterating the directory whose 4-sector extent starts at the 16-bit LBA `A` (low) + `LBA1` (`$1F48`, high) — lets a caller iterate an extent it already resolved, e.g. the OS's CWD. Set `LBA1`=0 for LBA < 256 |
 | `$0145` | FSDIRBUF | point the directory sector buffer at the page in `A` (high byte; 512-byte page-aligned buffer; defaults to `SBUF`=`$1D` at boot and is reset to `SBUF` by `FOPENDIR`/`FOPENDIRAT`). Used by **both** `FNEXT` iteration **and** `FSCAN` (the engine behind `FRESOLVE`/`FFIND`/`FOPEN`), so repointing it lets a program iterate **and** resolve paths while a write stream keeps `SBUF` — e.g. `DIR` redirected/piped, or `CAT *.X >OUT` (resolve+open each match without clobbering the open write stream's `SBUF`) |
 
-| `$0148` | CFSEL | select the active CF drive for subsequent sector/FS I/O: `A` = drive (0/1) → `DRVSEL`. The OS's mount redirect (in `FRESOLVE`/`RV_START`) calls this to route a `/D1` path to drive 1 — there is no drive-letter prefix. Both cards share the `$FF10` task-file port; `DRVSEL` is ORed into `CFHEAD` as the ATA device bit |
+| `$0148` | CFSEL | select the active CF drive for subsequent sector/FS I/O: `A` = drive (0/1) → `DRVSEL`. The OS's mount redirect (in `FRESOLVE`/`RV_START`) calls this to route a `/d1` path to drive 1 — there is no drive-letter prefix. Both cards share the `$FF10` task-file port; `DRVSEL` is ORed into `CFHEAD` as the ATA device bit |
 | `$014B` | CFCURDRV | current CF drive → `A` (0/1) |
 | `$014E` | GCLS | clear the on-screen text console (the "glass TTY") and home its cursor; a no-op when no GL card is fitted. Added for **two-mode operation** — the glass TTY that mirrors `CONOUT` onto a GL display; see [p8x-two-mode-design.md](p8x-two-mode-design.md) |
+| `$0151` | GTRESUME | re-establish the glass TTY's GL ground state without clearing the screen; the OS calls it when the console takes the screen back from a program |
 
 Call them with `JSR $0103` etc. (P8X/OS is built entirely on this table.)
 
