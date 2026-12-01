@@ -1,9 +1,14 @@
 # LED Output Card (test)
 
+> **Deprecated (2026-09-18).** This card was a CAD-workflow trial and was never
+> built. It was moved to `hardware/deprecated/led-card/` on 2026-09-18, is no longer
+> rebuilt or maintained, and its I/O address `$FF0C` is free. (The `$FF02` LED latch
+> on the I/O card is unrelated and stays.)
+
 > **Theory of operation:** [p8x-led-card-theory.md](p8x-led-card-theory.md) — deep walkthrough of inputs/outputs, signal flow, and logic.
 
 A minimal memory-mapped **output** card: write a byte to `$FF0C` and its 8 bits
-appear on 8 LEDs. Write-only (no readback). It was built primarily as a
+appear on 8 LEDs. Write-only (no readback). It was designed primarily as a
 **CAD-workflow trial** — a small, self-contained card to exercise the
 generate → validate → render → fab pipeline — but it is a complete, standards-
 conforming design.

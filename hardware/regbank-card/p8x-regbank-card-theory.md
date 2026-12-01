@@ -94,7 +94,7 @@ instead of counters, because there the scratch pointer was only ever *loaded*,
 never counted. **Rev D makes PT four 74169 counters like P0–P3 and adds a second
 scratch pointer PT2 (PSEL = 5)** — see the note below.
 
-> **Rev D — PT counts, and PT2 is added (built 2026-10-11).** The 16-bit ops
+> **Rev D — PT counts, and PT2 is added (designed and routed 2026-10-11; not yet fabricated).** The 16-bit ops
 > `PHW`/`PLW`/`LPW1`/`LPW2` *increment* PT (`PINC` at PSEL = 4) to walk from a
 > word's low byte to its high byte, so the load-only 74377 latches were no longer
 > sufficient: PT is now four 74169 up/down counters (`U41–U44`). `MOVW dst,src`
@@ -160,11 +160,11 @@ are not forced — software initializes them.
 
 ## 4. Worked example — a JSR (push PC, jump)
 
-1. **Push PC low.** Microcode selects P3 (SP) onto the address bus (`PSEL=3`),
-   asks the register bank to output P0's low byte (`DOE`=pointer-low... in practice
+1. **Push PC high.** Microcode selects P3 (SP) onto the address bus (`PSEL=3`),
+   asks the register bank to output P0's high byte (`DOE`=pointer-high... in practice
    the PC is spilled via the chosen path), memory write captures it; `PDEC` adjusts
    SP.
-2. **Push PC high** similarly.
+2. **Push PC low** similarly (JSR pushes the high byte first, then the low byte).
 3. **Load PC** from the target: `DLD`=load-low/high with `PSEL=0` strobes P0's
    slices from `D0–7`, so the PC now holds the subroutine address and the next
    fetch comes from there.

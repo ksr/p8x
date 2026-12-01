@@ -23,9 +23,11 @@ tracks kept by `kicad_tools.py plug_edge`, except the bus-test and I/O cards, wh
 were routed again).
 
 **None of these boards has been fabricated yet.** Each `kicad/` directory holds the
-orderable Gerbers (`p8x-<board>-gerbers.zip`), the DRC report, a placement PDF and
-the renders. The DRC reports list 0 unconnected pads on every board; the remaining
-DRC items are silkscreen warnings.
+orderable Gerbers (`p8x-<board>-gerbers.zip`), a placement PDF and the renders.
+The DRC report (`*.rpt`) is written there by `generators/check_card.sh` but is
+gitignored, so it exists only in a local checkout after a check. The DRC reports
+list 0 unconnected pads on every board; the remaining DRC items are silkscreen
+warnings.
 
 | Board | Routed | Unconn. | Notes |
 |-------|--------|---------|-------|

@@ -18,7 +18,7 @@ and generates a clean write strobe.
 
 | Region | Device | Size |
 |--------|--------|------|
-| `$0000–$17FF` | 28C64 ROM (U1) | 6 KB — monitor + BIOS (BASIC is a disk program) |
+| `$0000–$17FF` | 28C256 ROM (U1; low 6 KB used, or a 28C64) | 6 KB — monitor + BIOS (BASIC is a disk program) |
 | `$1800–$1FFF` | 62256 SRAM (U10) | 2 KB scratch island (IBUF/SBUF/BIOS scratch) |
 | `$2000–$7FFF` | 62256 SRAM (U10) | 24 KB |
 | `$8000–$FEFF` | 62256 SRAM (U2) | 32 KB (minus the I/O page) |
@@ -98,9 +98,10 @@ EEPROM programming is out of scope for normal operation).
 - **DLD:** 7 = memory write (`MEMW` strobe) — shared decode convention with the I/O card
 
 ## LEDs
-PWR (green), ROM (yellow), RAM (yellow), RD (green), WR (red) — show which region
-and direction is active each cycle. **RAM2 (yellow, rev E)** lights when the new
+PWR (green), ROM (yellow), RAMH (yellow, LED4: U2, `$8000–$FEFF`), RD (green), WR
+(red) — show which region and direction is active each cycle (the names are the
+silkscreen labels). **RAML (yellow, rev E; LED7, `RAM2` in the netlist)** lights when the new
 `$1800–$7FFF` bank (U10) is addressed — a bank-select indicator. Its cathode sits
 on `-RAM2CE` itself (VCC – `RS5` – LED – `-RAM2CE`), so it needs no gate; it is not
-`-BOE`-gated like the ROM and RAM LEDs. (Through 2026-11-25 a `U7` gate inverted
+`-BOE`-gated like the ROM and RAMH LEDs. (Through 2026-11-25 a `U7` gate inverted
 `-RAM2CE` to source it; that gate now makes `IOPG` for the buffer enable.)

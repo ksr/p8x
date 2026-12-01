@@ -1387,7 +1387,9 @@ ic={"U1":("74245","DATA BUF 0"),"U2":("7430","IO PAGE"),"U3":("74138","DOE DEC")
  # rev B: a SECOND fully-decoded CF drive at $FF18-1F (drive 1). Its own data
  # buffer (U10) + strobe glue (U11) + header J5, so two CF-IDE adapters plug in as
  # two independent masters -- no unreliable True-IDE master/slave. The OS already
- # supports /d1 (dual-volume); firmware CFSETL/CFINIT pick the port base by drive.
+ # supports /d1 (dual-volume), but the firmware and emulator still select drive 1
+ # with the ATA device bit on $FF10-17; CFSETL/CFINIT need a drive-selectable port
+ # base before drive 1 on this card works (BACKLOG NEXT).
  "U10":("74245","DATA BUF 1"),"U11":("7410","74HCT10")}
 sm={"J2":("IDE40","IDE-40 D0"),"J5":("IDE40","IDE-40 D1"),
  "RN1":("SIP9","8X10K"),"RN3":("SIP9","8X10K"),

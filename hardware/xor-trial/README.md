@@ -89,6 +89,7 @@ This has been taken all the way to an **orderable PCB** — see
 To order, upload [`kicad/xor_trial_gerbers.zip`](kicad/xor_trial_gerbers.zip) to
 any fab and stuff it with the BOM above.
 
-This is the project's first KiCad board (the CPU cards use the Eagle flow in
-`generators/gen_eagle.py`); see also `hardware/arduino-scratch/` for the earlier
+This is the project's first KiCad board. Since 2026-09-18 the CPU cards are KiCad
+boards too (`generators/build.sh`); `generators/gen_eagle.py` now supplies only
+their netlists, and the Eagle files are frozen. See also `hardware/arduino-scratch/` for the earlier
 ECAD scratch board.

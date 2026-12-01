@@ -15,6 +15,15 @@ Extends the P8X five-card design with mass storage and a small ROM-resident oper
 > reliable master/slave arrangement, **or** add a second CF port at its own decode
 > (`$FF18–$FF1F`) — only the firmware's `CFSETL`/`CFINIT` drive-select changes, the
 > OS/FS layer is unaffected. See BACKLOG (second-CF item).
+>
+> **Hardware choice made (cf-card rev B, 2026-09-19):** a second CF port at its own
+> decode. The routed rev B card (not yet fabricated) carries drive 0 at
+> `$FF10–$FF17` (header J2) and drive 1 at `$FF18–$FF1F` (header J5), each with its
+> own 74245 buffer, strobes, pull-ups and activity LED; master/slave on one channel
+> was rejected as unreliable for True IDE CF. The firmware and the emulator still
+> select drive 1 with the device bit on `$FF10–$FF17`, so drive 1 on this card needs
+> the drive-selectable port base in `CFSETL`/`CFINIT` first (BACKLOG NEXT); drive 0
+> works as is. See [README.md](README.md).
 
 ### 1.1 How CF maps onto the P8X bus
 
@@ -99,12 +108,16 @@ Fixed **jump table at $0100** so user programs and the OS call stable entry poin
 | $012D | FPUTB | append byte A to the write stream |
 | $0130 | FCLOSE | flush + register file FNAME; C=1 full |
 | $0133 | FRESOLVE | resolve path (P1) → dir extent + leaf FNAME; C=1 bad |
-| $0136 | FNORM | copy string (P1) → FNAME, upcased + space-padded to 12 |
+| $0136 | FNORM | copy string (P1) → FNAME, case-preserved + space-padded to 12 |
 | $0139 | FOPENDIR | begin iterating directory at path (P1); C=1 bad path |
 | $013C | FNEXT | next live entry → FNAME/FFLAG/LBA/FLEN; C=1 at end |
 | $013F | FLOADAT | read FLEN bytes from LBA into (P1) (whole sectors) |
 | $0142 | FOPENDIRAT | iterate dir at 16-bit LBA = A (low) + LBA1 $1F48 (high) |
 | $0145 | FSDIRBUF | point FNEXT's sector buffer at page A (call after FOPENDIR) |
+| $0148 | CFSEL | A = drive (0/1) → route sector/FS I/O to that CF card |
+| $014B | CFCURDRV | → A = current CF drive |
+| $014E | GCLS | clear the glass TTY + home the cursor |
+| $0151 | GTRESUME | re-establish the console's GL ground state, no clear |
 
 The table is **append-only** — entries are never reordered or removed, so every OS image on every card keeps working across BIOS revisions. (The directory-iteration calls `FOPENDIRAT`/`FNEXT` carry a full 16-bit LBA, so directories may live anywhere on the volume, not just below sector 256.)
 
@@ -153,7 +166,9 @@ Files are allocated at the free pointer and grow it; deletion marks the entry de
 
 Serial command line at 9600 8N1:
 
-(Authoritative command reference: [os/README.md](../../os/README.md).)
+(Authoritative command reference: [os/README.md](../../os/README.md). Of the commands
+below, `DIR`, `PWD`, `TREE`, `CAT`, `DEL`, `DUMP` and `DEP` are `/bin` programs now,
+not shell built-ins; they are run by bare name the same way.)
 
 ```
 /> DIR [path]             list a directory
@@ -186,7 +201,7 @@ Programs return to the shell with RTS (shell calls via JSR) and may call any BIO
 | Shell | 2 KB RAM |
 | ROM monitor (fallback) | 1 KB ROM |
 
-Comfortably inside the maps above, with the whole 37.9 KB TPA left for programs — Tiny BASIC or a Forth loaded *from the CF card* as ordinary executables rather than burned into ROM.
+Comfortably inside the maps above, with the whole ~39.8 KB TPA left for programs — Tiny BASIC or a Forth loaded *from the CF card* as ordinary executables rather than burned into ROM.
 
 ---
 

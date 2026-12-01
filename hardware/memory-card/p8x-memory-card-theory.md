@@ -11,7 +11,7 @@ and includes a jumper to write-protect the ROM.
 
 | Region | Range | Size | Chip | `!CE` decode |
 |--------|-------|------|------|--------------|
-| ROM | `$0000–$17FF` | 6 KB | U1 28C64 (or low 6 K of a 28C256) | `A13 OR A14 OR A15 OR (A11·A12)` |
+| ROM | `$0000–$17FF` | 6 KB | U1 28C256 (low 6 K used; or a 28C64) | `A13 OR A14 OR A15 OR (A11·A12)` |
 | RAM | `$1800–$7FFF` | 26 KB | U10 62256 | `A15 OR NOT(A13 OR A14 OR (A11·A12))` |
 | RAM | `$8000–$FEFF` | 32 KB | U2 62256 | `NAND(A15, -IOPG)` |
 | I/O | `$FF00–$FFFF` | — | (other cards) | — |
@@ -25,7 +25,8 @@ and includes a jumper to write-protect the ROM.
 >
 > **The corrected 6 KB decode IS implemented** in the KiCad board at
 > [`kicad/`](kicad/README.md) (rev F, 4-layer, fully routed, orderable gerbers) —
-> `kicad/gen_mem.py` applies the decode change below to the imported netlist,
+> `kicad/mem_revf.py` (shared by `kicad/gen_mem.py` and the schematic) applies the
+> decode change below to the imported netlist,
 > adding **no new chips** (it rewires spare gates U9.4 = `A11·A12`, U11.2 =
 > ROM `!CE`, U11.3, and moves U7.3's input). Build from `kicad/`: the Eagle files
 > were frozen at rev E when the KiCad flow replaced them (2026-09-18) and are kept
@@ -75,8 +76,9 @@ and includes a jumper to write-protect the ROM.
 ## 2. Block diagram
 
 ```
-  A13,A14 ─► U8.4 OR (Q) ─► U11.1 OR (Q,A15) ─► U1 ROM !CE  (ROM=$0000-1FFF: A13=A14=A15=0)
-  A15,Q ──► U7.3 NAND (= A15 OR NOR(A13,A14)) ─────────► U10 62256 !CE (RAM=$2000-7FFF)
+  A13,A14 ─► U8.4 OR (Q) ─► U11.1 OR (Q,A15) ─► U11.2 OR (+P) ─► U1 ROM !CE  (ROM=$0000-17FF)
+  A11,A12 ─► U9.4 AND (P) ─► U11.2, U11.3
+  Q,P ─► U11.3 OR (S) ─► U7.3 NAND (!A15,S) = A15 OR NOT S ─► U10 62256 !CE (RAM=$1800-7FFF)
                      │
   A8..A15 ─► ┌───────▼────┐ -IOPG    ┌─────────┐ -RAMCE
              │U4 7430 NAND├─────────►│U7 74HC00├─────────► U2 62256 !CE (RAM=$8000-FEFF)
@@ -93,7 +95,7 @@ and includes a jumper to write-protect the ROM.
                         │                        VCC ─── JWP 3 ──│ WP  │     (jumper: writable
                         ▼                                        └─────┘      or VCC=protected)
               D0-7 ◄──► ┌──────────────┐ MD0-7
-                        │U3 74245 DATA │◄────────► U1 28C64  IO0-7
+                        │U3 74245 DATA │◄────────► U1 28C256 IO0-7
                         │  BUFFER      │◄────────► U2 62256  IO0-7
                         └──────────────┘
 ```
@@ -102,33 +104,31 @@ and includes a jumper to write-protect the ROM.
 
 ## 3. How it works
 
-### 3.1 Address decode — who responds (rev E)
-> The block diagram and this section describe the CAD **as currently generated**
-> (the pre-2026-09-14 8 KB decode). The 6 KB shrink needs the decode change in the
-> ⚠ note at the top of this doc before a board is built; the target logic is given
-> there and in the region table. What follows is the as-built 8 KB decode plus, in
-> brackets, the 6 KB target.
+### 3.1 Address decode — who responds (rev F)
+> The block diagram and this section describe the KiCad rev F board, which carries
+> the 6 KB decode (`kicad/mem_revf.py`). The rev E decode (8 KB ROM), still in the
+> frozen Eagle files and in `gen_eagle.py`'s base netlist, is given in brackets.
 
-The top three address bits, **A15/A14/A13**, pick the region:
+The top three address bits, **A15/A14/A13**, pick the region, and `A11·A12`
+splits the bottom 8 KB page between ROM and RAM:
 
-- **ROM** (`U1`): as built, `!CE = A13 OR A14 OR A15`, active-low only when all
-  three are 0 → `$0000–$1FFF` (8 KB). **6 KB target:** add an `(A11·A12)` term,
-  `!CE = A13 OR A14 OR A15 OR (A11·A12)`, so the ROM answers only `$0000–$17FF`
-  and the top 2 KB of the page (`$1800–$1FFF`, where `A11·A12`) belongs to RAM.
-  A 28C64 fits (low 6 KB used); a 28C256 works too.
-- **Low SRAM** (`U10` 62256): as built, `!CE = A15 OR NOR(A13, A14)` → `$2000–
-  $7FFF`. **6 KB target:** widen it to `$1800–$7FFF` by selecting U10 whenever
-  `A15=0` and the address is not in the `$0000–$17FF` ROM window
-  (`!CE = A15 OR NOT(A13 OR A14 OR (A11·A12))`), so the `$1800–$1FFF` scratch
-  island is writable RAM.
+- **ROM** (`U1`): `!CE = A13 OR A14 OR A15 OR (A11·A12)`, so the ROM answers only
+  `$0000–$17FF` and the top 2 KB of the page (`$1800–$1FFF`, where `A11·A12`)
+  belongs to RAM. [Rev E: `!CE = A13 OR A14 OR A15`, active-low only when all
+  three are 0 → `$0000–$1FFF` (8 KB).] The as-built part is a 28C256 (low 6 KB
+  used); a 28C64 fits too.
+- **Low SRAM** (`U10` 62256): selected whenever `A15=0` and the address is not in
+  the `$0000–$17FF` ROM window (`!CE = A15 OR NOT(A13 OR A14 OR (A11·A12))`) →
+  `$1800–$7FFF`, so the `$1800–$1FFF` scratch island is writable RAM. [Rev E:
+  `!CE = A15 OR NOR(A13, A14)` → `$2000–$7FFF`.]
 - **Main SRAM** (`U2` 62256): `!CE = -RAMCE = NAND(A15, -IOPG)`, unchanged. `U4`
   (a 7430 8-input NAND) asserts `-IOPG` low for an `$FFxx` address (A8–A15 all
   high); the RAM responds when A15 = 1 **and** it is not the I/O page. That
   carve-out keeps the RAM from fighting the I/O and CF cards at `$FF00–$FFFF`.
 
-So the decode yields (6 KB target in brackets):
-- `$0000–$1FFF` → ROM (8 KB)  [`$0000–$17FF` → ROM, 6 KB]
-- `$2000–$7FFF` → SRAM U10 (24 KB)  [`$1800–$7FFF` → SRAM U10, 26 KB]
+So the decode yields (rev E in brackets):
+- `$0000–$17FF` → ROM (6 KB)  [`$0000–$1FFF` → ROM, 8 KB]
+- `$1800–$7FFF` → SRAM U10 (26 KB)  [`$2000–$7FFF` → SRAM U10, 24 KB]
 - `$8000–$FEFF` → SRAM U2 (32 KB)
 - `$FF00–$FFFF` → neither responds here (the I/O and CF cards do)
 
@@ -137,7 +137,10 @@ were exhausted, so rev E adds exactly one 2-input gate — **U11.1** (a 74HCT32 
 reusing the rev-D gates in place: `U8.4 = OR(A13,A14) = Q`, `U11.1 = OR(Q,A15)` =
 the ROM `!CE` (`A13|A14|A15`), and `U7.3 = NAND(!A15,Q)` = the RAM-low `!CE`
 (= `A15 OR NOR(A13,A14)`). The other added parts are U10 (the second 62256) and the
-two decoupling caps C10/C11.
+two decoupling caps C10/C11. Rev F (KiCad, `kicad/mem_revf.py`) adds no chips: it
+rewires spare gates for the 6 KB decode, `U9.4 = AND(A11,A12) = P`,
+`U11.2 = OR(U11.1, P)` = the ROM `!CE`, `U11.3 = OR(Q,P) = S`, with `U7.3 =
+NAND(!A15,S)` as the RAM-low `!CE` (see §3.3 for U11.4 and U7.4).
 
 ### 3.2 Read vs write strobes
 The control word's `DOE` and `DLD` fields are decoded locally:
@@ -167,7 +170,7 @@ through a 74245 transceiver:
   cycles and fails if `U3` is on anywhere in `$FF00–$FFFF`.
 
 ### 3.4 ROM write-protect jumper (JWP)
-The ROM (a 28C64, or a 28C256 used as 8K) is electrically writable (an EEPROM), which is convenient for
+The ROM (a 28C256, low 6 KB used; or a 28C64) is electrically writable (an EEPROM), which is convenient for
 in-system programming but risky if runaway code scribbles on it. `JWP` is a 3-pin
 select on the ROM's `!WE` only: position **1-2** routes the live `-WE` net (ROM
 writable, the default for flashing), position **2-3** ties `!WE` to VCC (ROM
@@ -190,8 +193,9 @@ an address in that bank is driven.
 
 ## 4. Worked example — fetching an opcode at `$0100`
 
-1. The register bank drives `A0–15 = $0100` (the PC). A13=A14=A15 = 0 → `U1` (ROM)
-   `!CE` active; U10's `NOR(A13,A14)` term also holds it deselected in this page.
+1. The register bank drives `A0–15 = $0100` (the PC). A13=A14=A15 = 0 and `A11·A12` = 0 →
+   `U1` (ROM) `!CE` active; U10's `!CE` (`A15 OR NOT S`, with `S` = 0) holds it
+   deselected.
 2. Microcode sets `DOE = 7`; `U5.Y7` = `-RD` goes low → ROM `!OE` active, `U3`
    `DIR` = read, `-BOE` enables the buffer.
 3. The ROM puts the byte at `$0100` on `MD0–7`; `U3` drives it onto `D0–7`; the
