@@ -7,8 +7,8 @@ Reorganized around a passive backplane with six plug-in CPU cards (plus a PS/2 i
 2. Register Bank card (P0–P3, the 16-bit up/down pointer set)
 3. ALU card (A, B, T, T2 registers, 74181 ALU, shifter, flags)
 4. Memory card (ROM, RAM, address decode)
-5. I/O card (toggle-switch input port, LED output port, RS-232 via 6850 ACIA)
-6. CF-IDE card (CompactFlash in 8-bit True IDE mode, memory-mapped at $FF10–$FF17)
+5. I/O card (toggle-switch input port, LED output port, two RS-232 ports via 6850 ACIAs at $FF04–$FF05 and $FF08–$FF09)
+6. CF-IDE card (CompactFlash in 8-bit True IDE mode, memory-mapped at $FF10–$FF17; the rev B board adds a second drive port at $FF18–$FF1F, which the firmware and emulator do not use yet: they select drive 1 with the device bit on $FF10–$FF17)
 7. PS/2 card (keyboard + mouse at $FF58–$FF5F; optional — see [ps2-card/](../hardware/ps2-card/README.md))
 
 (The optional front-panel LED display card of the first plan was dropped; the I/O
@@ -16,9 +16,9 @@ card carries the bus-monitor LEDs. A bus test card for bring-up, and the backpla
 complete the board set: [hardware/](../hardware/README.md). All boards are designed
 and routed in KiCad, 280 × 140 mm for the plug-in cards; none is fabricated yet.)
 
-Total: ~130 logic ICs across the six CPU cards. Each card is independently testable on the backplane.
-(The per-card "≈ N chips" notes below are original design estimates; the
-authoritative live count is `generators/gen_bom.py` → `hardware/p8x-bom.csv`.)
+Total: 151 IC positions across the six CPU cards, 147 of them fitted (4 are DNP footprints); 137 of the fitted chips are 74HCT logic. Each card is independently testable on the backplane.
+(The "≈ N chips" notes below are original design estimates where a section does not
+give an as-built count; the authoritative live count is `generators/gen_bom.py` → `hardware/p8x-bom.csv`.)
 
 ---
 
@@ -72,7 +72,7 @@ Passive backplane, **DIN 41612 96-pin (rows A/B/C)** connectors; the cards were 
 
 ### 2.2 Distributed field decoding
 
-The 4-bit **DOE** (data output enable) and **DLD** (data load) fields are broadcast *encoded* on the backplane; **each card carries its own 74154 (or 74138) decoder** and responds only to its assigned codes. This keeps the backplane narrow, makes bus contention structurally impossible (one-hot per field), and means adding a card never requires rewiring the others.
+The 4-bit **DOE** (data output enable) and **DLD** (data load) fields are broadcast *encoded* on the backplane; **each card carries its own 74138 decoders** and responds only to its assigned codes. This keeps the backplane narrow, makes bus contention structurally impossible (one-hot per field), and means adding a card never requires rewiring the others.
 
 **DOE field assignments (who drives D0–D7):**
 
@@ -114,7 +114,7 @@ Note `MEMW` is just another destination: the Memory and I/O cards decode DLD=7 a
 
 | Bits | Source |
 |---|---|
-| 7–0 | IR (opcode, 74273) |
+| 7–0 | IR (opcode, 74377) |
 | 11–8 | Step counter (74161) |
 | 12 | Selected condition (74151 mux: 0, 1, C, Z, N, V, …) |
 
@@ -151,10 +151,10 @@ comment in `microcode/genucode.py`; this table mirrors it.
 
 ### 3.3 Also on this card
 - 4 MHz oscillator + 74161 divider; jumper JP1 selects ÷1, ÷2 or ÷4 (4, 2 or 1 MHz)
-- Power-on/pushbutton reset (RC + 7414), drives RES̄ and clears step counter and IR
-- **Front-panel run controls:** RUN/HALT toggle, single-STEP pushbutton (debounced 74279), clocked through a 7474 synchronizer so the machine always stops on a microcycle boundary. HALT microcode bit ORs into the same stop logic.
+- Power-on/pushbutton reset (RC + 74HCT14), drives RES̄ and clears the step counter, the clock divider and the run/halt flip-flop. The IR (a 74377) has no clear and is not reset: step 0 of every opcode is the fetch, so the first cycle after reset is a fetch whatever the IR holds
+- **Front-panel run controls:** RUN/HALT toggle, single-STEP pushbutton (RC + 74HCT14 Schmitt inverters), clocked through a 7474 synchronizer so the machine always stops on a microcycle boundary. HALT microcode bit ORs into the same stop logic.
 
-**BOM:** 4× 28C64, 4× 74374, 74273 (IR), 74161 (step), 74161 (clk div), 74151 (cond), 74154 (DLD decode for IR), 7414, 7474, 74279, osc, glue ≈ **15 chips**
+**BOM:** as built, 4× 28C64, 4× 74374, 74377 (IR), 74161 (step), 74161 (clk div), 74151 (cond), 74138 (DLD decode for IR), 74HCT14, 7474, 74HCT00/08/32 glue, 74HCT86 (U19, `N^V` for the signed conditions), osc = **19 chips fitted**, plus the DNP interrupt footprints U20 (74244) and U21 (7474): U1–U21 (`hardware/control-card/README.md`)
 
 ---
 
@@ -163,12 +163,12 @@ comment in `microcode/genucode.py`; this table mirrors it.
 The biggest card, and the heart of the machine.
 
 ### 4.1 Structure
-- **16× 74169** synchronous up/down counters: 4 chips per pointer, RCO→ENT cascaded for full 16-bit carry
-- **Pointer selection:** PSEL → 74139; the selected pointer's outputs are enabled onto an on-card 16-bit *pointer bus* via 2× 74244 per pointer (8× 74244 total)
+- **16× 74169** synchronous up/down counters: 4 chips per pointer, RCO→ENT cascaded for full 16-bit carry; the hidden scratch pointers **PT** (PSEL=4) and **PT2** (PSEL=5, rev D) are built the same way (8× 74169 more)
+- **Pointer selection:** the 3-bit PSEL → U33 74138 (`-SEL0..5`); the selected pointer's outputs are enabled onto an on-card 16-bit *pointer bus* via 2× 74244 per pointer (12× 74244 total, PT and PT2 included)
 - **Address bus drivers:** pointer bus → 2× 74244 → backplane A0–A15 (always enabled — this card owns the address bus)
 - **Byte readback:** pointer bus hi/lo → 2× 74257 mux → 74244 → data bus (DOE codes 8/9)
-- **Byte loads:** DLD codes 8/9 + PSEL → 74138 → eight load strobes (4 pointers × 2 bytes). A byte load asserts L̄D̄ on just the two 74169s of that byte; the other byte's chips hold
-- **Inc/Dec:** PINC ∨ PDEC → count-enable on the selected pointer's slices (gated through the 74139 selection); PDEC drives U/D̄. Count direction/enable apply to all 4 slices so carry propagates 16 bits
+- **Byte loads:** DLD codes 8/9 → U30 74138 (`-LDL`/`-LDH`); with PSEL0–1, the U32 74139 makes eight load strobes (P0–P3 × 2 bytes), and OR gates (U40, U53) make PT's and PT2's. A byte load asserts L̄D̄ on just the two 74169s of that byte; the other byte's chips hold
+- **Inc/Dec:** PINC ∨ PDEC → count-enable on the selected pointer's slices (the U39 74138 count decoder, the full 3-bit PSEL, so PT and PT2 count too); PDEC drives U/D̄. Count direction/enable apply to all 4 slices so carry propagates 16 bits
 
 ### 4.2 Reset behavior
 RES̄ forces a synchronous load of $0000 into P0 (gates the P0 load strobes and pulls the load inputs low via the data-bus pull-downs / forced-zero buffer). One 74244 wired to all-zeros, enabled at reset, does this cleanly.
@@ -176,7 +176,7 @@ RES̄ forces a synchronous load of $0000 into P0 (gates the P0 load strobes and 
 ### 4.3 Timing note
 74169s are synchronous: during a microcycle the *current* value drives the address bus; load/inc/dec take effect at the clock edge. So "read MEM at P3 and decrement P3" in one microcycle uses the pre-decrement address — which is exactly what the empty-descending stack convention wants (write-then-dec for push, inc-then-read for pop).
 
-**BOM:** 16× 74169, 8× 74244 (select), 2× 74244 (addr drive), 2× 74257 + 74244 (readback), 74139, 74138, zero-buffer 74244, gates ≈ **32 chips**
+**BOM:** as built (rev D), 24× 74169, 12× 74244 (select), 2× 74244 (addr drive), 2× 74257 + 74244 (readback), 4× 74138, 74139, zero-buffer 74244, 7402, 74HCT14, 2× 74HCT08, 2× 74HCT32 = **53 chips** (U1–U53; `hardware/regbank-card/README.md`)
 
 (If one Eurocard gets crowded, this splits naturally into two half-bank cards — P0/P1 and P2/P3 — sharing the bus pinout.)
 
@@ -186,7 +186,7 @@ RES̄ forces a synchronous load of $0000 into P0 (gates the P0 load strobes and 
 
 - **A, B, T, T2:** each 74377 (load) + 74244 (bus drive) = 8 chips. A and B feed the 74181 inputs directly
 - **ALU:** 2× 74181 + 74182, function lines straight from backplane
-- **Shifter:** 2× 74157 after the ALU (pass / <<1 / >>1, carry in/out for rotates), then 74244 to the bus
+- **Shifter:** 4× 74157 (U12–U15) after the ALU (pass / <<1 / >>1, carry in/out for rotates), then 74244 to the bus
 - **Flags:** 74175 (Z, N) and 7474 (C, V), Z from 74260+gate over the shifter output. C and V latch on LDF; Z and N on LDF or LDZN (a load); all four from D0-D3 on DLD 5 (RTI's restore, through a 74157). FLAGS↔bus paths for push/pop of status
 - **Decode:** 2× 74138 (U20 for DOE codes 1–6, U21 for DLD codes 1–5)
 
@@ -207,7 +207,7 @@ RES̄ forces a synchronous load of $0000 into P0 (gates the P0 load strobes and 
 
 ## 7. I/O Card
 
-Decodes the $FFxx page (same 7430 trick) plus A1–A2 via a 74138 → up to 8 port selects.
+Decodes the $FFxx page (same 7430 trick) plus A1–A3 via a 74138 → up to 8 port selects.
 
 | Address | Port |
 |---|---|
@@ -403,7 +403,7 @@ Opcode space: 256 slots, 143 used.
 7. **Monitor program** in ROM (`$0000`, serial console): examine/modify (`E`), dump (`D`), CF init/format/boot (`I`/`F`/`B`), go (`G`), help (`?`/`H`), plus a BIOS jump table at `$0100` — from there everything else is software. See [p8x-monitor.md](p8x-monitor.md) for the full command reference.
 
 ## 11. Power & Practical Notes
-- ~130 LS-TTL chips ≈ 1.5–2 A at 5 V; size the PSU at 4–5 A with per-card 10 µF bulk + 0.1 µF per chip
+- ~150 chips ≈ 1.5–2 A at 5 V (an LS-TTL-era estimate; the build is 74HCT); size the PSU at 4–5 A with per-card 10 µF bulk + 0.1 µF per chip
 - Keep CLK/CLKB on adjacent backplane pins with guard traces; AC termination (100 Ω + 150 pF to GND) footprints are provided DNP at the far slot — populate only if scope shows ringing. Do not use Thevenin termination: it biases lines into the HCT threshold region and wastes 25 mA per line at idle (see p8x-backplane-design.md §3)
 - Wire-wrap or PCB both fine at ≤4 MHz; keep the 74181 carry chain and the 74169 RCO cascades short
 - 74169 vs 74193: 74169 is fully synchronous (single clock + direction pin), which is why it's specified here; 74193's dual-clock scheme is glitch-prone in this application

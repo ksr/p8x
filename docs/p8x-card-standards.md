@@ -212,12 +212,13 @@ fabricated, so each is either a note to add or a fix to make before ordering; wh
 
 1. **Card size in comments:** `gen_kicad.py` says "210x100mm-class" and "pads centred in 100mm", `gen_mem.py` says
    Eurocard 100 mm; the code and every board are 280 × 140 mm.
-2. **Bus revision:** §3 says rev C/D; `p8x-bus-definition.md` is titled Rev C2 but holds C3/D content;
-   `hardware/README.md` says rev C2.
+2. **Bus revision:** §3 says rev C/D. `p8x-bus-definition.md` is titled Rev C3 (since 2026-11-26), and its revision
+   history has no rev D: the changes after C3 are dated "C" rows.
 3. **Net names (§7):** list SPARE4–23, but `busnet()` in `gen_eagle.py` now names PSEL2, FC/FZ/FN/FV, LDZN, SHCIN,
    SETC, CLRC, BSEL and IRQ on those pins.
 4. **LED size:** the BOM says 3 mm; the footprint everywhere is 5 mm.
-5. **Bus connector:** the BOM says FABC96R with M2.5 mounting holes; the boards use the male MABC96R, and §1 says no
-   card mounting holes while the backplane README mentions the screw ring the cards use.
+5. **Bus connector:** §1 says no card mounting holes, while the backplane README mentions the screw ring the cards
+   use and the BOM gives the cards' MABC96R "+M2.5 mounting holes". (The BOM's connector names agree with the
+   boards since 2026-11-26: MABC96R on the cards, FABC96S on the backplane.)
 6. **Stale entries:** the backplane KiCad README still lists the
    parked peripheral card in a slot.

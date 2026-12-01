@@ -14,7 +14,7 @@ unmodified monitor from its ROM, boots P8X/OS from a microSD card and runs the `
 toolchain, at 9 MHz effective (three fabric phases per microcycle). The same chip
 carries the **graphics engine** for a 4.3" 480×272 panel in RGB565 colour: a
 graphics language modelled on the Matrox PG-640A, with hardware 3D transforms,
-clipping and command lists, a multiply-divide unit and a geometry engine
+clipping and command lists, and a multiply-divide unit
 ([graphics theory of operation](p8x-graphics-theory.md)). The RTL is checked by
 running the same program on the Verilog and on the emulator and comparing their
 state cycle by cycle ([co-simulation](../fpga/sim/README.md)).
@@ -56,7 +56,11 @@ plug-in cards are 280 × 140 mm. **None has been fabricated yet.**
 
 The latest revisions follow the current software: the memory card (rev F) decodes the
 6 KB ROM, the I/O card (rev B) has a second serial port, and the CF card (rev B) has
-two drives. Before ordering ([build readiness](../hardware/RECONCILIATION.md)):
+two drives. Three faults found on 2026-11-26/27 are fixed in the designs, before any
+board was made: the memory card's data-bus buffer now stays off in the I/O page
+(`$FF00–$FFFF`), the ALU card restores the flags from the bus for `RTI`
+(U36/U37), and a load no longer clears the V flag (V moved to U26's second half).
+Before ordering ([build readiness](../hardware/RECONCILIATION.md)):
 
 - **Register bank rev D — done (2026-10-11).** The 16-bit instructions count the
   hidden scratch pointer PT, and `MOVW` needs a second one, PT2. Rev D makes PT and
