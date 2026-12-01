@@ -1,4 +1,9 @@
-# Tang Nano 20K — Milestone 0: first light
+# Tang Nano 20K — the board build
+
+This file covers the whole board build (the `echo`, `cpu`, `lcd` and `card`
+targets of `build.sh`). It began as the Milestone 0 notes, which come first.
+
+## Milestone 0: first light
 
 Proves the toolchain and console path before any CPU exists. The bitstream
 echoes bytes over the USB serial link and blinks LED0. When this works, the P8X
@@ -212,10 +217,15 @@ settled, all three of which the earlier guesses had wrong:
 
 Pins: CLK 77, DEN 48, R 38–42, G 32–37, B 27–31, `DRIVE=24 PULL_MODE=UP`.
 
-**It fits with room to spare.** Measured from the shipped `build.sh lcd` on the
-`sdram-framebuffer` branch (now including the stage-8 MDU at `$FF30` and the
-stage-8b geometry engine at `$FF40` — hardware muldiv, the 3D walker, and
-page-flip double buffering; see `sdram/STAGE8-DESIGN.md` / `STAGE8B-DESIGN.md`):
+**Fit.** The latest recorded figure is for the graphics `card` build:
+18,537 / 20,736 LUT4 (89%), recorded 2026-09-16 in [BACKLOG.md](../../BACKLOG.md),
+near the ~19,150 LUT4 practical placement cliff. The stage-10 GL engine and the
+text overlay account for the growth since the table below. The table is the
+stage-8b measurement of `build.sh lcd` (2026-08-19, on the `sdram-framebuffer`
+branch since merged; it then included the stage-8 MDU at `$FF30` and the
+stage-8b geometry engine at `$FF40`, retired at stage 10b — hardware muldiv,
+the 3D walker, and page-flip double buffering; see `sdram/STAGE8-DESIGN.md` /
+`STAGE8B-DESIGN.md`):
 
 | | `lcd` (with 3D engine) | history |
 |---|---|---|
@@ -226,12 +236,12 @@ page-flip double buffering; see `sdram/STAGE8-DESIGN.md` / `STAGE8B-DESIGN.md`):
 
 Two changes account for the drop, and neither is a graphics change. The
 framebuffer moved out of block RAM into the in-package SDRAM, and the SD sector
-buffer stopped inferring 4,096 flip-flops (see below). At 34% LUT4 the placement
-cliff described in [BACKLOG.md](../../BACKLOG.md) is no longer load-bearing —
-name mangling still perturbs the placer, it just no longer decides whether the
-build succeeds.
+buffer stopped inferring 4,096 flip-flops (see below). At 34% LUT4 (the 7,226
+pre-3D figure) the placement cliff described in [BACKLOG.md](../../BACKLOG.md)
+stopped being load-bearing for a while; the stage-10 GL engine brought the
+design back up against it (89%, above).
 
-**No PLL is needed**: 480x272 at 60 Hz wants 9.009 MHz and 27/3 is 9.000, the
+**No PLL is needed**: the 560x297 frame at 54.11 Hz wants 9.000 MHz and 27/3 is 9.000, the
 same divide-by-three the CPU already runs on, so both rPLLs stay free for the
 Milestone-5 clock-up.
 
@@ -245,8 +255,11 @@ you ever see `using FF mapping for memory p8x_top.CF.buf_` in `synth.log`,
 something has grown a second write port.
 
 > The section below describes the **superseded** block-RAM framebuffer
-> (240x136, 2 bpp). The device is now single-mode 480x272 at 8 bpp with the
-> framebuffer in SDRAM; see [sdram/README.md](sdram/README.md).
+> (240x136, 2 bpp). The device is now single-mode 480x272 RGB565 (16 bpp,
+> since stage 6) with the framebuffer in SDRAM; see
+> [docs/p8x-graphics-theory.md](../../docs/p8x-graphics-theory.md) and
+> [sdram/STAGE6-DESIGN.md](sdram/STAGE6-DESIGN.md).
+> ([sdram/README.md](sdram/README.md) is the stage-0 SDRAM experiment.)
 
 The framebuffer cost 4 blocks (8160 bytes at 2 bits per pixel) and left two
 spare. **The framebuffer shared ONE port** between the drawing engine and the

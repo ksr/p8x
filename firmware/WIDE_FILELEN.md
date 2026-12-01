@@ -1,12 +1,17 @@
-# 24-bit file length — design note (branch: feature/24bit-filesize)
+# 24-bit file length — design note (`feature/24bit-filesize`, merged 2026-07-12)
 
 Widen the BIOS file-length fields from 16-bit to **24-bit** (16 MB max/file),
 matching the existing 24-bit `ROLBA`. The P8XFS v2 directory entry already stores
 length in 4 bytes, so **no on-disk format change** — only the BIOS's use of it.
 
-> **Note (rev E):** the RAM addresses in this note predate the rev-E scratch
-> relocation — the firmware/BIOS scratch + SBUF moved −$1000 (e.g. SBUF `$7100`→`$6100`,
-> `FLEN` `$7058`→`$6058`). The layout/logic described is unchanged; only the base moved.
+> **Note (current addresses, 2026-12-01):** the `$70xx` RAM addresses in this
+> note are the 2026-07 layout. The block has moved twice since (first −$1000 to
+> `$60xx` at rev E, then to the `$1800–$1FFF` island freed by the 6 KB ROM).
+> Today every field below is at `$1Fxx` with the same low byte — `FLEN` `$1F58`,
+> `DIRLBA` `$1F73`, `ROSDRV` `$1F85`, `CFIMASK` `$1F87` — and `SBUF` is at
+> `$1D00`. The authority is `generators/gen_memmap.py` (generated
+> `generators/memmap.py`). The layout/logic described is unchanged; only the
+> base moved.
 
 ## New FS scratch layout (firmware/p8xmon.asm)
 

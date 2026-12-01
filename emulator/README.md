@@ -88,7 +88,7 @@ Test scripts and fixtures live in [`test/`](test/); their build artifacts
 
 A 480x272 framebuffer in **RGB565 direct colour** — a pixel IS its colour —
 with a drawing engine behind the GL/PGC graphics-language port at
-`$FF50–$FF57`, the ONE graphics interface since the single-interface
+`$FF50–$FF54`, the ONE graphics interface since the single-interface
 migration. On the board the device is the Tang Nano 20K graphics card: two
 framebuffer pages live in the FPGA's in-package SDRAM behind a streaming
 controller (`FLIP` swaps them). The emulator is the golden model — the RTL

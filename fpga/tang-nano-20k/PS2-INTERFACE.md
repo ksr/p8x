@@ -133,8 +133,9 @@ No BSS138s and no discrete pull-up resistors — the two TXS0102s replace the
   (`-ps2/-ps2a/-ps2b`); `PSADAT/PSAST/PSBDAT/PSBST/PSLINE/PSID`.
 - **DONE — decode:** `os/commands/lib_ps2.c` (Set-2 make/break → ASCII; 3-byte
   mouse packet → dx/dy/buttons), tested by `emulator/test/c_ps2_test.sh`.
-- **NEXT — RTL receiver:** a shift register clocked by the device CLK (the fabric
-  mirror of the 74HC164/161/574 receive path) on these four pins, plus the bridge
+- **NEXT — RTL receiver:** a shift register clocked by the device CLK on these
+  four pins (a fabric receiver; the TTL PS/2 card itself is an ATmega1284P
+  bridge since 2026-09-19, not the earlier 74HC164/161/574 plan), plus the bridge
   reverse-channel that ships received bytes back to the emulator's `$FF58` FIFOs.
   Fit is the caveat: the card sits near the ~19,150 LUT4 placement cliff.
 - **NEXT — transmit:** the bit-banged `$F4` mouse-enable / `$FF` reset handshake
