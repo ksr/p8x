@@ -202,9 +202,7 @@ fabricated, so each is either a note to add or a fix to make before ordering; wh
 | All cards | §3 bulk cap | No 10 µF bulk cap on any card (the only electrolytics are the backplane's 470 µF) | `hardware/p8x-bom.csv` |
 | All cards | §10 sockets | The BOM lists sockets only as "recommended", not as parts | `generators/gen_bom.py` |
 | Control card | §9 SEL LED | PWR, RUN and HALT LEDs; no SEL | `generators/gen_eagle.py` |
-| Control card | — | U20 and U21 are DNP by design, but the BOM marks them fitted | `gen_eagle.py`, `p8x-bom.csv` |
 | I/O card | §9 LED drive and position | The SEL LED is driven from the gate's output to the anode (source), not sunk; PWR and SEL sit bottom-right on the front edge | `gen_eagle.py`, `gen_io.py` |
-| I/O card | — | KICAD-BOARDS.md says the RTC is DNP; the BOM marks U16 and BT1 fitted (with a "DNP option" note) | KICAD-BOARDS.md, `p8x-bom.csv` |
 | PS/2 card | §4 logic family, §9 LEDs | An ATmega1284P; its LEDs (KBD-RD, MSE-RD, KEY-AVAIL) are driven high by the ATmega's pins, none follows the bus select | KICAD-BOARDS.md, `gen_eagle.py` |
 | PS/2 card | §5 rule 5 | Bus -RES reaches the local reset through 470 Ω, with a 10k pull-up on the card side | `gen_eagle.py` |
 | Bus test card | §4, §9 | A Pico (RP2040) and 5× MCP23S17; no SEL LED; the power LED ("5V") is not top-right, which holds the Schottky D1 on an LED footprint | KICAD-BOARDS.md, `gen_eagle.py` |
@@ -221,5 +219,5 @@ fabricated, so each is either a note to add or a fix to make before ordering; wh
 4. **LED size:** the BOM says 3 mm; the footprint everywhere is 5 mm.
 5. **Bus connector:** the BOM says FABC96R with M2.5 mounting holes; the boards use the male MABC96R, and §1 says no
    card mounting holes while the backplane README mentions the screw ring the cards use.
-6. **Stale entries:** the BOM still lists the deprecated led-card's parts; the backplane KiCad README still lists the
+6. **Stale entries:** the backplane KiCad README still lists the
    parked peripheral card in a slot.

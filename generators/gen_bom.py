@@ -70,16 +70,27 @@ SHUNTS={("control-card","JP1"):1,     # clock select: one row = 4/2/1 MHz
  ("io-card","JP1"):2,("io-card","JP2"):2,   # RX/TX swap: 1-3+2-4 straight, 3-5+4-6 null-modem
  ("memory-card","JWP"):1}             # ROM write protect
 
+# DNP parts whose value carries no "DNP" marker on the board (gen_eagle keeps the
+# marker in a comment or only in the schematic): the io card's RTC support parts
+# (gen_eagle.py, io card: "rev C RTC support parts (DNP)") and the backplane's
+# CLK/CLKB AC termination (the backplane schematic: "100R DNP", "150pF DNP";
+# backplane design §3, "DNP initially").
+EXTRA_DNP={("io-card","X3"),("io-card","BT1"),("io-card","J3"),
+ ("backplane","R2"),("backplane","R3"),("backplane","C13"),("backplane","C14")}
+
 SOCK={"DIP8":"8","DIP14":"14","DIP16":"16","DIP20":"20","DIP24W":"24 (0.6in wide)","DIP28W":"28 (0.6in wide)"}
 
 def main():
     agg=collections.defaultdict(lambda:{"qty":0,"refs":[]})
     socks=collections.Counter(); socks_dnp=collections.Counter()
-    boards=[(n,G.CARDS[n][1]) for n in G.CARDS]+[("backplane",as_built(G.bpb,G.bpn)[0])]
+    # every card that has a board, then the backplane. The led-card is deprecated
+    # and has no board (build.sh and check_card.sh skip it the same way).
+    boards=[(n,G.CARDS[n][1]) for n in G.CARDS if n!="led-card"]+[("backplane",as_built(G.bpb,G.bpn)[0])]
     for bname,parts in boards:
         bn=bname.split("-")[0]
         for ref,pv in parts.items():
-            dev,val=pv[0],pv[1]; dnp="DNP" in val.upper()
+            dev,val=pv[0],pv[1]
+            dnp=("DNP" in val.upper() or ref in G.DNP.get(bname,()) or (bname,ref) in EXTRA_DNP)
             p,cat,pkg=part(dev,val)
             k=(cat,p,pkg,dnp)                       # DNP in the key: never merge populate+DNP
             a=agg[k]; a["qty"]+=1; a["refs"].append("%s:%s"%(bn,ref))

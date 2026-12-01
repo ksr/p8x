@@ -644,6 +644,11 @@ def validate(fn,parts,nets):
 
 # ===================== CARD BUILDER ============================================
 CARDS={}  # name -> (title, parts, nets) — used by render_traditional_auto.py
+# name -> refs marked "DNP" in the card's source value (and each such IC's own
+# 100 nF decoupling cap). card() turns an IC's value into its part number, which
+# drops the marker, so gen_bom.py reads the DNP parts from here. Data only: no
+# generated file depends on it.
+DNP={}
 
 # device -> orderable generic part number (the Eagle `value`). For these
 # deterministic devices card() sets the value automatically and turns the part's
@@ -738,6 +743,9 @@ def card(name,title,parts_ic,parts_small,nets,used_bus,labels=None,
         for rail in ("VCC","GND"):
             if rail in pins and (ref,rail) not in nets.get(rail,[]):
                 nets.setdefault(rail,[]).append((ref,rail))   # skip if already wired by hand
+    dnp={r for r,(_d,v) in list(parts_ic.items())+list(parts_small.items()) if "DNP" in v.upper()}
+    dnp|={decap_ref[i] for i,r in enumerate(icrefs) if r in dnp}
+    DNP[name]=dnp
     parts={"J1":("DIN96C","MABC96R")}
     parts.update(parts_ic); parts.update(parts_small); parts.update(decap)
     # Resolve the value field to the orderable part number (PN map wins for the
