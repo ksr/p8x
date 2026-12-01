@@ -5,6 +5,10 @@ goes, and `SCREEN` goes with it — with one mode there is nothing to select.
 
 The device becomes: **480x272, 8 bpp, 256 pens from a 4096 palette.**
 
+> Note (2026-12-01): stage 6 (`STAGE6-DESIGN.md`, 2026-08-18) replaced the
+> 8 bpp palette with 16 bpp RGB565 direct colour; the single-mode decision
+> here stands.
+
 ## Why this is the right simplification, not just a smaller one
 
 - **The read-modify-write disappears entirely.** It was never an SDRAM problem;

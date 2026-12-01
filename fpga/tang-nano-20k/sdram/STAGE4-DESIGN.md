@@ -1,5 +1,11 @@
 # Stage 4 — the drawing engine against SDRAM
 
+> **HISTORICAL** (note 2026-12-01) — the design record of the 8 bpp engine
+> against SDRAM. The device went single-mode at stage 5 and RGB565 at stage 6
+> (`STAGE6-DESIGN.md`); `video_rgb.v` is out of the board build
+> (`sdram_video.v` replaced it). See docs/p8x-graphics-theory.md for the
+> device as built.
+
 ## A correction to the premise
 
 The earlier plan said a per-pixel read-modify-write against SDRAM would pay a

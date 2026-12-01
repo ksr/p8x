@@ -16,11 +16,23 @@ SIMULATION                              BOARD
 fpga/sim/tb_p8x.v                       fpga/tang-nano-20k/rtl/p8x_top.v
 └── fpga/rtl/p8x_soc.v                  ├── fpga/rtl/p8x_cpu.v      ← SHARED
     ├── fpga/rtl/p8x_cpu.v   ← SHARED   ├── uart_tx / uart_rx  (rtl/uart.v)
-    └── fpga/rtl/gfx.v       ← SHARED   ├── fpga/rtl/gfx.v         ← SHARED
-                                        ├── fpga/rtl/video_rgb.v   480x272 scanout
-                                        └── rtl/cf_sd.v   $FF10-$FF17 task file
-                                            └── rtl/sd_spi.v   microSD over SPI
+    └── fpga/rtl/gfx.v       ← SHARED   ├── fpga/rtl/p8x_mdu.v     $FF30 MDU
+                                        │   └── fpga/rtl/mdu_core.v
+                                        ├── rtl/cf_sd.v   $FF10-$FF17 task file
+                                        │   └── rtl/sd_spi.v   microSD over SPI
+                                        └── (lcd build) graphics stack:
+                                            ├── fpga/rtl/p8x_geom.v  GL engine ($FF50)
+                                            │   └── trigtab.v, mdu_core.v
+                                            ├── fpga/rtl/gfx.v  2D drawing ← SHARED
+                                            │   └── sdram/gfx_mem.v  pixel back-end
+                                            ├── sdram/sdram_video.v  scanout
+                                            │   └── fpga/rtl/gtxt.v  text overlay
+                                            └── sdram/p8x_sdram.v, sdram_arb.v
 ```
+
+The tree above is the `cpu`/`lcd` builds (`fpga/tang-nano-20k/build.sh` holds the
+exact file lists). The `card` build (`rtl/p8x_gcard_top.v`) keeps the same
+graphics stack and puts `fpga/rtl/p8x_bridge.v` in the CPU's place.
 
 `p8x_cpu.v` is the machine and is the **only** file both paths share; it is what
 the co-sim verifies. `p8x_soc.v` is **simulation-only** — async-read arrays and
@@ -52,7 +64,8 @@ that is what the microcode is for).
 
 The RAM/ROM/IO split and every port up to `$FF17` are **identical to the TTL
 build** — that is the point of the parallel track. The one divergence is the
-graphics: the GL port at `$FF50–$FF57` is defined in `gen_memmap.py` so both
+graphics: the GL port (registers `$FF50–$FF54`; the FPGA decodes the 8-byte
+window `$FF50–$FF57`) is defined in `gen_memmap.py` so both
 builds agree, but **no TTL card exists yet**, so on the TTL machine those
 addresses read as a floating bus. A card exists (a Tang Nano 20K plus the
 panel, `card` personality), which is why the port is defined in the shared map
@@ -86,7 +99,12 @@ generated `fpga/rtl/memmap.vh`).
 | `$FF52` | GLRB | pop one read-back byte |
 | `$FF53` | GLERR | pop one error byte |
 | `$FF54` | GLID | `'G'` presence probe |
+| `$FF30–$FF3F` | MDU | multiply-divide unit (`p8x_mdu.v`, every build) |
 | `$FF20–$FF2F` | — | retired device window: floats `$FF` |
+
+The rest of the shared map is not realised on the board: the switch and LED
+ports (`$FF00`, `$FF02`), `IRQGEN` (`$FF06`; the sim SoC models it), the second
+ACIA (`$FF08–$FF09`) and the PS/2 window (`$FF58–$FF5F`) read as a floating bus.
 
 - **ACIAS/ACIAD** are presented by a shim inside `p8x_top.v` over `uart_tx`/
   `uart_rx`, so the existing serial driver is unchanged; baud is generated in the
@@ -152,14 +170,16 @@ ELLIPSE, `$0B` ELLIPSEFILL, `$F1` RESET, `$F2` IDENT. (Today the walker
 issues the surviving subset — PIXELW/LINE/BOXFILL/PIXELR/ELLIPSE(FILL)/the
 LINPAT latch — and the rest are retired.)
 
-`video_rgb.v` generates the panel timing (560×297 at 9 MHz = 54.11 Hz, DE-only —
-this panel has no HSYNC/VSYNC) and scans the framebuffer out with 2× doubling.
+`video_rgb.v` generated the panel timing (560×297 at 9 MHz = 54.11 Hz, DE-only —
+this panel has no HSYNC/VSYNC) and scanned the framebuffer out with 2× doubling.
+The board build now uses `sdram/sdram_video.v`, the line-buffered SDRAM scanout
+with the same 560×297 timing.
 9 MHz is 27/3, the same divider the CPU runs on, so **no PLL is needed**.
 
 ### Why the graphics is not cycle-diffed
 
 Unlike the CPU, it cannot be. The emulator draws instantaneously and never raises
-BUSY; the RTL takes thousands of clocks and does. Software that polls `GSTAT`
+BUSY; the RTL takes thousands of clocks and does. Software that polls `GLSTAT` (busy, bit 6)
 therefore reads different values on the two models **by design**, so their traces
 diverge legitimately. What must agree is the **framebuffer**, and the GL RTL
 battery (`emulator/test/c_gl_rtl_test.sh`) byte-compares it.
@@ -200,7 +220,7 @@ entirely in simulation, before the board exists.
 ## Open decisions (to settle as we build)
 
 - **Milestone 5, clock-up.** 9 MHz today (27 MHz fabric / three phases). Fmax is
-  ~50 MHz, so the headroom is real: overlap the two dependent reads by pipelining
+  ~48 MHz CPU-only and 38.8 MHz with the graphics (README), so the headroom is real: overlap the two dependent reads by pipelining
   the microcode fetch a cycle ahead, drop to two phases, or raise the fabric clock
   with a PLL. Whatever changes, it must still diff clean against the emulator.
 - **Milestone 5, IRQ.** `irq_set` is tied low in `p8x_top.v`. The core already

@@ -22,7 +22,8 @@ print a one-line usage summary and exit.
 
 > **Hand-assembled counterparts.** Each of these commands also has a hand-written
 > P8X assembler version in [`../commands-asm/`](../commands-asm/README.md),
-> verified byte-identical in behavior and ~2.3× smaller overall (up to 5.8×).
+> verified byte-identical in behavior and 1.1× smaller overall (up to 2.0×) on
+> the 2026-09-12 scoreboard (2.4× and up to 5.8× before the Tier A compiler).
 > **Since 2026-08-20 the hand-asm builds ARE `/bin`** — the default the
 > shell's PATH finds — and `run.sh` installs these C builds to a parallel
 > `/binc`, so you can still compare on-target: `run /binc/grep.bin …` vs
@@ -46,7 +47,8 @@ print a one-line usage summary and exit.
 > in each source dir. The OS **`make`** built-in reads the CWD `Makefile`
 > (`target: deps` + TAB recipe), resolves prerequisites depth-first, and drives
 > `cc`/`asm`: `cd /src/commands/c && make pwd` rebuilds one command, `make all`
-> the whole dir, `make install` publishes to `/bin`, `make clean` wipes `bin/`
+> the whole dir, `make install` publishes (the C dir to `/binc`, the asm dir to
+> `/bin`), `make clean` wipes `bin/`
 > — always-rebuild (P8XFS has no mtimes yet). See *Building on-target* below.
 
 > **Drives.** A second CF is **mounted at `/d1`** in one unified namespace, so
@@ -68,12 +70,11 @@ print a one-line usage summary and exit.
 > `cd`/`path`, `exit`/`mon`, `mount`/`umount`, `bootload`; (2) deep-FS-internal
 > ops with no syscall surface — `rmdir`/`pack`/`fsck`/`format` (moving them would
 > *add* OS code, not save it); (3) memory tools that would overwrite themselves
-> in the `$5900` TPA — `save`/`dep`; (4) filesystem BOOTSTRAP — `mkdir` (you need
+> in the `$5900` TPA — `save`; (4) filesystem BOOTSTRAP — `mkdir` (you need
 > it to create `/bin` on a freshly-`format`ted card, which has no `/bin` to run a
-> `/bin` program from). **`dump` stays native** for that same
-> group-(3) reason — as a `/bin`
-> program it would load into the `$5900` TPA and overwrite the very memory it
-> dumps. Consequence: a freshly-`format`ted card (no `/bin`) can't `dir`/`cat`
+> `/bin` program from). `dump` and `dep` are `/bin` programs (see the table
+> below); they run in the `$5900` TPA, so they cannot dump or deposit over that
+> region. Consequence: a freshly-`format`ted card (no `/bin`) can't `dir`/`cat`
 > until `/bin` is repopulated (from the host, or a future master CF — backlog).
 
 ## Commands
@@ -111,7 +112,7 @@ print a one-line usage summary and exit.
 | [`tri.c`](tri.c) | `tri x0 y0 z0 x1 y1 z1 x2 y2 z2 [f] [k] [r g b]` | Draw one **3D triangle** from the shell — the stage-9 `g3tri` primitive as a command: nine world coordinates, `f` fills, `k` keeps the screen so triangles stack into scenes, optional `r g b` colour (white default). House frame (window ±120, centred viewport, focal 256); engine when fitted, software otherwise, same pixels; POINT-friendly (no flip). C-only. |
 | [`paint.c`](paint.c) | `paint` | Keyboard-driven **vector paint**: an on-screen palette (8 colours, line/box/circle/fill tools), a LINFUN-complement crosshair and rubber-band, AREABC drops whose boundary colour is probed by a PIXELR ray, and shape-at-a-time erase — the drawing is a display list that replays. Works with the **mouse** too, via [`lib_ptr.c`](lib_ptr.c) — console keyboard + xterm SGR mouse events (press-drag-release draws; click the palette to select). The palette strip is protected by the card itself (WINDOW/VWPORT clamped to the canvas). `man paint` for the keys. C-only. |
 | [`desk.c`](desk.c) | `desk` | **The window system demo** ([`lib_wm.c`](lib_wm.c), `//#use wm`): overlapping draggable windows with **close boxes**, a **menu bar** with Mac-style press-drag-release pull-downs, per-window **hardware clipping** (a WINDOW/VWPORT pair per window — local coords, the card clips), painter's repaint, focus. The SHAPES window repaints from a **card-resident command list** (two wire bytes); TERM is a small terminal; **FILES browses the disk** (lib_dirent), opens `.P8I` pictures in a **VIEW window** (BLIT in window-local coords) and **launches `.BIN` programs via SYS_EXEC** — the app replaces desk in the TPA, System-1 style, and `-d`-aware programs (paint) chain back on quit. Events via [`lib_ptr.c`](lib_ptr.c). `man desk`. C-only. |
-| [`wdesk.c`](wdesk.c) | `wdesk` | **The desktop on the RESIDENT kernel** — a thin launcher. The window manager lives in the OS (`os/wmkernel_body.asm`, folded into `p8xos.asm`; syscalls `SYS_WKINIT..SYS_WKRAISE`, `$2027..$204B`), so wdesk only records the SHAPES scene into a card list, `SYS_WKOPEN`s its windows, points the launch key at `paint -w` (`SYS_WKPATH`) and hands over to `SYS_WKRUN`. wdesk draws **its own menu bar** (`DESK  L=PAINT  C=CLOSE  Q=QUIT`) and drives the kernel one event at a time via `SYS_WKEVENT`: the kernel handles window mechanics, wdesk handles the menu keys. Its **FILES** window is a client-drawn directory browser (`SYS_WKGET`/`SYS_WKTOP` give the rect and focus; wdesk draws the listing into the body): `n`/`p` select, `ENTER` opens — navigate a dir or launch a `.BIN` (`-w`). Its **TERM** window is a client-drawn command line with scrollback: when focused it owns the keyboard (`l`/`c`/`q` type), `ENTER` runs the typed name (shell resolver → `/bin`, `.bin`; launched `-w`; `?EXEC` on failure). Its **VIEW** window (opened on demand when a `.p8i` is opened from FILES) streams the picture in, one `BLIT`/row; a second `.p8i` re-fronts it via the new `SYS_WKRAISE` (`$204B`). Windows are addressed by **title letter** (`S`/`T`/`F`/`V`), not array index, because the kernel reorders records on focus (`k_raise`). **L** launches paint over wdesk; quitting paint (launched `-w`) re-execs `wdesk -r`, which redraws the **same** windows and the bar — **the desktop survives the launch**, because the records live in the OS and the picture on the card. The thing `desk` cannot do. `man wdesk`. C-only. |
+| [`wdesk.c`](wdesk.c) | `wdesk` | **The desktop on the RESIDENT kernel** — a thin launcher. The window manager lives in the OS (`os/wmkernel_body.asm`, folded into `p8xos.asm`; syscalls `SYS_WKINIT..SYS_WKSINK`, `$2027..$204E`), so wdesk only records the SHAPES scene into a card list, `SYS_WKOPEN`s its windows, points the launch key at `paint -w` (`SYS_WKPATH`) and hands over to `SYS_WKRUN`. wdesk draws **its own menu bar** (`DESK  L=PAINT  C=CLOSE  Q=QUIT`) and drives the kernel one event at a time via `SYS_WKEVENT`: the kernel handles window mechanics, wdesk handles the menu keys. Its **FILES** window is a client-drawn directory browser (`SYS_WKGET`/`SYS_WKTOP` give the rect and focus; wdesk draws the listing into the body): `n`/`p` select, `ENTER` opens — navigate a dir or launch a `.BIN` (`-w`). Its **TERM** window is a client-drawn command line with scrollback: when focused it owns the keyboard (`l`/`c`/`q` type), `ENTER` runs the typed name (shell resolver → `/bin`, `.bin`; launched `-w`; `?EXEC` on failure). Its **VIEW** window (opened on demand when a `.p8i` is opened from FILES) streams the picture in, one `BLIT`/row; a second `.p8i` re-fronts it via the new `SYS_WKRAISE` (`$204B`). Windows are addressed by **title letter** (`S`/`T`/`F`/`V`), not array index, because the kernel reorders records on focus (`k_raise`). **L** launches paint over wdesk; quitting paint (launched `-w`) re-execs `wdesk -r`, which redraws the **same** windows and the bar — **the desktop survives the launch**, because the records live in the OS and the picture on the card. The thing `desk` cannot do. `man wdesk`. C-only. |
 | [`rotate.c`](rotate.c) | `rotate [x y z]` | Rewrite the engine's rotation matrix (brads: 64 = 90°; yaw-pitch-roll about the world origin) and **redraw the persisted scene** — the engine's record list survives between commands, so `tri`-built scenes and cube's aftermath spin in place. No args = identity. Translation untouched; engine required. C-only. |
 | [`page.c`](page.c) | `page [sync\|flip]` | Rejoin the framebuffer pages (the recovery when a program died mid-flip and the screen ignores drawing) or `flip` them for manual double-buffering — the stage-8b page machinery's front door. Engine required. C-only. |
 | [`camera.c`](camera.c) | `camera [ex ey ez ax ay az]` | Place the camera at the EYE point looking at the AIM point (the g3d look-at: basis normalized via the library's 32-bit integer sqrt) and **redraw the persisted scene** from there — walk around tri-built worlds. No args = home (origin, +z). Engine required. C-only. |
@@ -191,7 +192,7 @@ runs the recipes through the toolchain (always rebuilds; no timestamps yet):
 cd /src/commands/c
 make pwd        rebuild one command   -> bin/pwd.bin  (cc then asm)
 make all        rebuild every command -> bin/*.bin
-make install    publish this dir's bin/*.bin over /bin
+make install    publish this dir's bin/*.bin to /binc (the asm dir's: to /bin)
 make clean      delete this dir's build outputs
 ```
 
@@ -216,12 +217,14 @@ asm pwd.asm bin/pwd.bin      # (asm dir: assemble the hand-asm twin directly)
 
 So the loop is: edit a source under `/src/commands/{c,asm}` (with `edit`/`vi`),
 `cd` into that dir, `make <name>`, and the fresh binary lands in `bin/`. To put
-it on `PATH`, `make install` (or `cp` it to `/bin`).
+it on `PATH`, `make install` in the asm dir (the C dir's `make install` fills
+`/binc`), or `cp` it to `/bin`.
 
 ## Building (host)
 
-Compile + assemble + install one (or let [`../run.sh`](../run.sh) install all
-three into `/bin` on a fresh disk):
+Compile + assemble + install one (or let [`../run.sh`](../run.sh) install them
+all on a fresh disk: the asm twins and the C-only commands into `/bin`, the
+other C builds into `/binc`):
 
 ```sh
 python3 compiler/p8cc.py os/commands/dir.c -o dir.asm
@@ -295,8 +298,9 @@ commands inside these limits, especially for `p8cc.c` parity):
   spills the rest as code. Reword (no literal `*/`) or use `//` line comments.
 - **No `break`/`continue`** (rejected by `p8cc.py`) — fold the exit into the loop
   condition, or use a flag.
-- **No forward declarations / mutual recursion** (`p8cc.c` drops the rest of the
-  file) — make functions self-recursive, define callees first.
+- **Forward declarations and mutual recursion work** since `c57da4e` (both
+  compilers; `p8cc.c` itself uses a forward prototype). They were once dropped
+  by `p8cc.c`, which is why older commands define callees first.
 - **`<`/`>` are UNSIGNED** — never return a negative sentinel and test `< 0`
   (it's always false); use a boolean comparator (e.g. `lless()` over masked
   bytes) instead of a `-1/0/1` `lcmp()`.
@@ -330,6 +334,7 @@ machinery: `emulator/test/c_dir_test.sh`, `c_dir_recursive_test.sh`,
 The core text/file utilities are all implemented (the table above). `dir` and
 `find` match globs in place (via `lib_glob`); `cat` expands a glob into multiple
 files (via `lib_globx`, e.g. `cat *.ASM >OUT`). Extending wildcards to the
-remaining commands (`wc`/`grep`/`sort`/`cp`/`del`) is better done as a single
+remaining commands (`del`; `wc`/`grep`/`sort` take globs through `lib_stdin`,
+`cp`/`mv` through `lib_globx`) is better done as a single
 shell-level expansion pass (see the backlog) than per-command. Future ideas:
 `TR`, `wc -l`-style flags, a real `LESS` (back-scroll).

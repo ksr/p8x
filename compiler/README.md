@@ -81,7 +81,7 @@ There are two implementations of the same compiler:
 
   **Milestone B** (a C compiler that runs *on the P8X* and compiles its own
   source) is **ACHIEVED — by the lean twin, not this compiler.** `p8cc.c` here is
-  the two-pass HOST bootstrap: it compiles to ~82 KB, *larger than the machine's
+  the single-pass HOST bootstrap: it compiles to ~82 KB, *larger than the machine's
   entire 64 KB address space*, so it cannot run on-board and its back end stays on
   the host. The on-board self-host was reached instead by **`apps/cc.c`** — the
   single-pass twin of `apps/p8xcc.asm`, written in the subset both accept — once
@@ -166,7 +166,7 @@ leaf, the stack spill only in the general case; `k - x` computes `x` first and
 parks it in `__t` with `MOVW`. `-x` is `XORW __ax,#65535 ; INCW __ax`, `~x` the
 `XORW` alone. That needed twelve more pure-microcode opcodes: `ADDW`/`SUBW`/
 `CMPW a,#imm16` and `ANDW`/`ORW`/`XORW` in the `a,b`, `a,#imm8`, `a,#imm16`
-shapes (140 opcodes now). Every **immediate form has a full 16-bit Z** (the
+shapes (140 opcodes then; 143 today). Every **immediate form has a full 16-bit Z** (the
 microcode keeps a 0/1 marker of the low byte's Z in `T2` and re-latches Z from
 it when the high byte comes out zero), so conditions are one `CMPW` and one
 branch: orderings are normalised to `L < R` / `L >= R` with `C = (L >= R)`
@@ -280,8 +280,8 @@ cat compiler/p8lib.c prog.c > all.c
 python3 compiler/p8cc.py all.c -o all.asm      # (or build p8cc.c with cc and run: p8cc-host < all.c > all.asm)
 ```
 
-Caveats it documents: `bios()` doesn't surface the carry flag, so
-`loadfile`/`savefile` don't detect a missing file or a full disk; and `loadfile`
+Caveats it documents: `loadfile`/`savefile` ignore the carry flag (which
+`bios()` returns in bit 8, see above), so they don't detect a missing file or a full disk; and `loadfile`
 reads **whole sectors**, so its destination must be sector-sized (≥ 512 bytes
 for any file ≤ 512). Exercised end-to-end by `emulator/test/c_libfile_test.sh`
 (a `savefile`→`loadfile` round-trip, differential across both compilers).
@@ -308,8 +308,9 @@ String literals are pooled and evaluate to their address.
   function still defaults to `int`.
 - `for`-init is an expression, not a declaration: locals are function-scoped, so
   declare the loop variable before the loop (`int i; for (i = 0; ...)`).
-- Locals are function-scoped (no per-block shadowing); the C-stack and the
-  hardware return stack are both in the TPA, so deep recursion is bounded by RAM.
+- Locals are function-scoped (no per-block shadowing); frames and return
+  addresses share the hardware stack on `P3`, growing down from `$F800` through
+  the TPA, so deep recursion is bounded by RAM.
   See the project backlog.
 
 ## Testing
