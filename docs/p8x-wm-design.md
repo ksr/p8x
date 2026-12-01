@@ -44,8 +44,8 @@ boot, reached through the OS syscall table.
 ```
   $1800..$1FFF     RAM island (freed by the 6K ROM 2026-09-14): IBUF, PATHBUF,
                      APBUF, SBUF $1D00, BIOS/FS scratch $1F00 — see gen_memmap.py
-  $2000            OS (resident) — INCLUDING the WM kernel (syscalls $2027-$204B)
-  ~$5586           end of the OS+kernel image
+  $2000            OS (resident) — INCLUDING the WM kernel (syscalls $2027-$204E)
+  $55E5           end of the OS+kernel image (13,798 B)
   $5700..$58FF     OS scratch (LINEBUF, CWDPATH, FS/shell/make vars)
   $5900  TPABASE   ── full TPA for apps ($5900..CSTACKTOP, ~39.8 KB) ──
   $F800  CSTACKTOP  apps' C stack top
@@ -58,9 +58,11 @@ boot, reached through the OS syscall table.
 The kernel body (`os/wmkernel_body.asm`) is `.include`d at the end of
 `p8xos.asm` and exposed as six syscalls right after `SYS_EXEC`: `$2027
 SYS_WKINIT`, `$202A SYS_WKOPEN`, `$202D SYS_WKREPAINT`, `$2030 SYS_WKRUN`,
-`$2033 SYS_WKSAVE`, `$2036 SYS_WKLOAD`. Apps load into the **full** TPA with
+`$2033 SYS_WKSAVE`, `$2036 SYS_WKLOAD`; the WM syscalls have since grown to fourteen,
+`$2027`–`$204E` (`SYS_WKSINK`), and the table ends at `$2051 SYS_RUNSH`. Apps load into the **full** TPA with
 the normal C stack — nothing is compiled with a special `--cstacktop`, no TPA
-is surrendered. The OS image grew from 12.4 KB to 15.2 KB.
+is surrendered. The OS image grew from 12.4 KB to 15.2 KB when the kernel was folded
+in; today it is 13,798 B (`$2000`–`$55E5`).
 
 **Why the history ring moved.** The old map called `$51C5..$6000` the "OS
 growth reserve", but it was never free: the shell's 2 KB command-history ring
@@ -73,7 +75,8 @@ above `CSTACKTOP` — to `$F800`, and to **8 lines**, because only `$F800..$F9FF
 (512 B) is free up there: `$FA00` is the commands' FSDIRBUF dir/glob page and
 `$FC00` their RDBUF read buffer — fixed `#define`s in `lib_*.c`, invisible to a
 memmap-anchor search, which is how a first 16-line attempt briefly overlapped
-FSDIRBUF. The completion scratch moved to `$5F00`. All single-sourced in
+FSDIRBUF. The completion scratch moved to `$5F00` then; today it is at `$1B00`
+(`CMPPFX`/`CMPLCP`/`CMPDIR`, aliasing APBUF). All single-sourced in
 `gen_memmap.py`; the ring code is fully symbolic (`#HISTN-1` mask,
 `#>HISTRING`), so no shell code changed.
 

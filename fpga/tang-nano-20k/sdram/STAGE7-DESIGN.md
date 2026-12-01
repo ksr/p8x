@@ -42,7 +42,9 @@ storage is the honest match (indexed meshes are a stage-8 format question).
 ## The API (lib_g3d.c, `//#use g3d`, atop `//#use gfx`)
 
 This stage BUILDS the parked lib_gfx.c first (see the C graphics library
-design: peek/poke veneer over $FF2x — gpresent, gcolor, gcls, gline...);
+design: peek/poke veneer over $FF2x — gpresent, gcolor, gcls, gline...;
+note 2026-12-01: lib_gfx emits GL to the `$FF50` port since the
+single-interface migration, and `$FF20–$FF2F` is closed);
 the 3D library is its first client, and needs only gline/gboxf/gcolor from
 it. C identifiers cannot start with a digit, so BASIC-flavoured "3DLINE"
 becomes g3line:

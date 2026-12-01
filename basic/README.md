@@ -137,7 +137,8 @@ bound the spin after end-of-input.
 
 ## Three ways to build & run (one source)
 
-BASIC is self-contained (its own ACIA console + RAM), so the *same* source
+BASIC is self-contained apart from its console (its own RAM; console I/O goes
+through the BIOS, see the note below), so the *same* source
 builds several ways. The differences are just `-D` symbols — `BASORG` (code
 origin), `BASRAM` (data base), `PBUF` (rebuild scratch), and `MONITOR` (where
 `BYE` goes). All default to the standalone values and are overridable per build.
@@ -181,7 +182,7 @@ python3 tools/p8xfs.py boot   disk.img basicdisk.bin
 **Run from P8X/OS** — the primary way to use BASIC: install it as a regular OS
 program so you can `RUN BASIC.BIN` from the OS shell and `BYE` back to it. No source change —
 just relocate everything into the **TPA** (`$5900+`, clear of the OS at
-`$2000–$AFFF`) and point `MONITOR` at the OS cold-start so `BYE` re-enters the OS
+`$2000–~$55E5`) and point `MONITOR` at the OS cold-start so `BYE` re-enters the OS
 (which stays resident) instead of the ROM monitor:
 
 ```sh
@@ -264,10 +265,10 @@ retired (see the note under the build table above); BASIC now runs from disk
 
 Settled: dialect = richer MS-style subset; numbers = integer-only;
 **storage = keywords tokenized to single bytes** (≥$80), strings/text left
-literal — crunch on entry, uncrunch in `LIST`. Still open:
-
-- **Relationship to the system** — standalone ROM image (current, easiest to test),
-  vs launched from the monitor's `G`, vs loaded from CF by the OS.
+literal — crunch on entry, uncrunch in `LIST`; **relationship to the system** =
+loaded from CF by the OS (the run-from-OS build) or booted from disk with `B`
+(the standalone ROM image was retired 2026-08-13). Nothing in this list is
+still open.
 
 ## Leaving BASIC (`BYE`)
 

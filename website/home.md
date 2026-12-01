@@ -13,7 +13,7 @@ hide:
 *The P8X boards as designed in KiCad: the assembled machine with its eight cards (three views) and the memory card.
 Renders, until the boards are built.*
 
-**P8X is an 8-bit computer designed from scratch in 74HCT logic** — about 130 chips on six cards plugged into a
+**P8X is an 8-bit computer designed from scratch in 74HCT logic** — about 150 chips on six cards plugged into a
 passive backplane, with no microprocessor. Every instruction is **microcoded**: four EPROMs hold a control word for
 each step of each instruction, and the same microcode images the EPROMs are burned from are what the emulator runs.
 P8X also exists a second time, as an **FPGA build** of the same microarchitecture that boots the same, unmodified
@@ -33,10 +33,10 @@ and documentation.
 | **Registers** | A and B; four 16-bit pointer registers, P0–P3 (P0 is the program counter, P3 the stack pointer), one of which always drives the address bus; flags C, Z, N, V |
 | **Address space** | 64K: 6 KB of ROM at `$0000`, RAM from `$1800` to `$FEFF`, and an I/O page at `$FF00` |
 | **Instructions** | 143 opcodes, all microcoded; the microcode address is the opcode, the step and the condition |
-| **Construction** | about 130 74HCT chips on six cards, in a passive 8-slot backplane with a 96-pin DIN 41612 bus |
+| **Construction** | about 150 chips on six cards (137 of them 74HCT logic), in a passive 8-slot backplane with a 96-pin DIN 41612 bus |
 | **Clock** | a 4 MHz oscillator, divided by 1, 2 or 4 (a jumper: 4, 2 or 1 MHz) |
 | **Console** | RS-232 serial through a 6850 ACIA |
-| **Disk** | CompactFlash in 8-bit True IDE mode, two drives |
+| **Disk** | CompactFlash in 8-bit True IDE mode, two drives (the CF card's second drive port is designed; the firmware and emulator still reach drive 1 through the first port until its software change) |
 | **FPGA build** | a Sipeed Tang Nano 20K: 9 MHz, a microSD card as the disk, a 4.3" 480×272 colour panel |
 
 ## What it runs
@@ -115,7 +115,7 @@ compiler run on it unmodified. It is checked by running the same program on the 
 comparing their state cycle by cycle ([co-simulation](fpga/sim/README.md)).
 
 It also carries a **graphics engine** for a 480×272 panel in 16-bit colour: a graphics language modelled on the
-Matrox PG-640A, with hardware 3D transforms, clipping and command lists, a multiply-divide unit and a geometry engine.
+Matrox PG-640A, with hardware 3D transforms, clipping and command lists, and a multiply-divide unit.
 Programs draw through it from the shell, BASIC, C or assembler, and the emulator models the same device so the two
 can be compared frame by frame. When a display is present, the same OS shows its console on the screen and offers a
 desktop with a Finder and full-screen applications; without one, it runs over the serial console.
@@ -143,7 +143,9 @@ desktop with a Finder and full-screen applications; without one, it runs over th
   and load the board's bitstreams with it, then a faster clock than today's 9 MHz, and interrupts.
 - **TTL cards:** all boards are designed and routed in KiCad; none is fabricated yet. The memory card (rev F) already
   decodes the 6 KB ROM, and the register bank (rev D, 2026-10-11) has the counting scratch pointer and the second one
-  the 16-bit instructions need. Before ordering, the second CF drive's port gets its software; the backplane is
+  the 16-bit instructions need. Three faults found on 2026-11-26/27 are fixed in the designs: the memory card's
+  data-bus buffer stays off in the I/O page, and the ALU card restores the flags for `RTI` and keeps V across a load.
+  Before ordering, the second CF drive's port gets its software; the backplane is
   ordered first. An
   interrupt controller card is still to be designed.
 - **Software:** the C compiler compiles itself on P8X. Next on the list: pipes of more than two stages

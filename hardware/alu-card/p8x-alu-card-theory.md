@@ -30,7 +30,7 @@ that drive branches are produced.
 
 | Signal | Meaning |
 |--------|---------|
-| `D0–D7` | the selected register / ALU result / flag byte, when its DOE is asserted |
+| `D0–D7` | the selected register / ALU result, when its DOE is asserted; the flags (DOE = 6) on `D0–D3` only (C, Z, N, V); the card does not drive `D4–D7` for DOE = 6 |
 | `FC FZ FN FV` (bus A27–A30) | the four condition flags, consumed by the control card's condition mux |
 
 ---
@@ -73,7 +73,7 @@ that drive branches are produced.
                                             └───────┬────────┘   │
    DOE decode: U20 74138 (Y1-6)                     │ FQC/FQZ/FQN/FQV
    DLD decode: U21 74138                            ▼
-                                          U23 74244 FLAG OUT ──► D0-7 (-DOEFLG)
+                                          U23 74244 FLAG OUT ──► D0-3 (-DOEFLG)
                                                     └──────────► FC FZ FN FV (bus)
 ```
 
@@ -121,7 +121,7 @@ a fixed bit. The shifter output `R0–7` is the final datapath result, driven on
 the data bus by `U16` (74244) when `-DOEALU` is asserted.
 
 ### 3.5 The flag register (the subtle part)
-Four flags, three storage elements:
+Four flags, two storage chips (`U17` for Z and N, `U26` for C and V):
 
 - **Z and N** live in `U17` (74175). Their *source* is muxed by `U22` (74157,
   select = `LDZN`): normally Z/N come from the ALU result (zero-detect `U18`
@@ -133,7 +133,8 @@ Four flags, three storage elements:
   the sign-bit method: `V = (A7 ^ F7) & (A7 ^ B7 ^ ~ALUS2)`, where `A7`=A sign,
   `B7`=muxed-B sign, `F7`=raw result sign, and `~ALUS2` distinguishes add-like
   from subtract-like ops. `U34` (74HCT86) does the XORs, `U35` (74HCT08) the AND,
-  result `VSRC → U26.2D`. It is ungated by mode, so V is only *meaningful* right
+  result `VSRC`, which reaches `U26.2D` through the restore mux `U36` (see
+  "Restore" below). It is ungated by mode, so V is only *meaningful* right
   after ADD/SUB/CMP (a documented convention). V is clocked with C, on `LDF` and
   the restore only, so a load (`LDZN`) leaves it as it was: the microcode's
   contract, and what the emulator and the FPGA do. Until 2026-11-27 V sat in
@@ -168,10 +169,11 @@ V while LDF and the restore load it and `SETC`/`CLRC` leave it alone.
 
 ### 3.6 Flag output (U23)
 All four flags (`FQC`/`FQV` from `U26`, `FQZ/FQN` from `U17`) feed `U23` (74244),
-which both (a) drives the flag byte onto `D0–7` when `-DOEFLG` is asserted (so the
-flags can be pushed/pulled, e.g. for interrupts), and (b) continuously drives the
-dedicated bus flag lines `FC/FZ/FN/FV` (A27–A30) that the control card's condition
-mux reads for branches.
+which both (a) drives the flags onto `D0–D3` (Y1–Y4: `D0`=C, `D1`=Z, `D2`=N,
+`D3`=V) when `-DOEFLG` (`!G1`) is asserted (so the flags can be pushed/pulled, e.g.
+for interrupts), and (b) continuously (`!G2` tied to GND) drives the dedicated bus
+flag lines `FC/FZ/FN/FV` (A27–A30, Y5–Y8) that the control card's condition mux
+reads for branches. The card does not drive `D4–D7` for DOE = 6.
 
 ---
 

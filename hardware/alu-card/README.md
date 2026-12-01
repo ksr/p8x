@@ -11,6 +11,11 @@ the **FLAGS** register. All arithmetic and logic happens here.
 > [p8x-system-design.md §5](../../docs/p8x-system-design.md) for the overview and
 > [p8x-bus-definition.md](../backplane/p8x-bus-definition.md) for bus pins.
 
+> **Board revision:** the board's silkscreen reads `P8X ALU CARD REV B`. "Rev C" in
+> these docs names the feature additions (`BSEL`, the V flag) made on that board,
+> not a board revision; the 2026-11-27 additions (U36/U37, V in U26) are on the
+> same, still unbuilt, REV B board.
+
 ## Chip inventory
 
 | Ref | Device | Role |
@@ -96,7 +101,8 @@ by U16 (74244) when DOE selects the ALU result (code 5).
 U17 (Z, N) is clocked by `CLK & (LDF | LDZN | LDFL)` and U26 (C, V) by
 `CLK & (LDF | LDFL)` (U24/U31/U37), so other cycles don't disturb the flags;
 `-RES` clears them. U23 (74244) drives FLAGS onto the bus for
-PHP-style pushes (DOE code 6). See
+PHP-style pushes (DOE code 6), on `D0–D3` only (`D0`=C, `D1`=Z, `D2`=N, `D3`=V);
+the card does not drive `D4–D7` for DOE = 6. See
 [p8x-alu-card-theory.md](p8x-alu-card-theory.md) §3.5 for the detail.
 
 ## Bus codes this card owns

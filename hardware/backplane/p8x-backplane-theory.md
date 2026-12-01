@@ -82,6 +82,7 @@ signals — slot position is electrically irrelevant (mechanical layout aside).
    CLK  ─► R2 100R + C13 150p  (AC termination at far slot, DNP)
    CLKB ─► R3 100R + C14 150p  (AC termination at far slot, DNP)
    R1 1k + LED1  = power indicator
+   IRQ  ─► R4 10k pull-up to VCC  (wired-OR IRQ line, B29)
 ```
 
 ---
@@ -103,6 +104,11 @@ indeterminate levels between drivers, `RN1` (an 8×10 kΩ network, common to VCC
 gently pulls every data line high. 10 kΩ is weak enough not to fight any active
 driver but strong enough to define the idle level — this is why a read of an
 unmapped address returns `$FF` rather than garbage.
+
+`R4` (10 kΩ to VCC) is the pull-up for `IRQ` (B29). The line is wired-OR and
+active-low: cards pull it down with open-drain drivers and nothing drives it high,
+so R4 gives it its idle (high) level. See the bus definition's `IRQ` entry and the
+design doc §3–§4.
 
 ### 4.3 Clock termination (R2/C13, R3/C14 — DNP)
 `CLK` and `CLKB` are the fastest, most-loaded nets — they reach a clocked chip on
@@ -142,8 +148,8 @@ all slots. A useful mental model of one bus cycle:
 ## 6. Known issues / verify (from the design review)
 
 - **No IC power-pin problem here** — the backplane has no DIP logic ICs; its only
-  parts are connectors, the resistor network, caps, and an LED, all explicitly
-  netted.
+  parts are connectors, the resistor network, resistors (R1, the DNP R2/R3, and
+  R4, the 10 kΩ IRQ pull-up), caps, and an LED, all explicitly netted.
 - **Clock termination (DNP):** scope `CLK`/`CLKB` at the far slot after bring-up
   and decide whether to populate `R2/C13` and `R3/C14`.
 - **Clearance:** the Eagle-era layout ran the clock verticals close (~0.6 mm) to

@@ -644,6 +644,11 @@ def validate(fn,parts,nets):
 
 # ===================== CARD BUILDER ============================================
 CARDS={}  # name -> (title, parts, nets) — used by render_traditional_auto.py
+# name -> refs marked "DNP" in the card's source value (and each such IC's own
+# 100 nF decoupling cap). card() turns an IC's value into its part number, which
+# drops the marker, so gen_bom.py reads the DNP parts from here. Data only: no
+# generated file depends on it.
+DNP={}
 
 # device -> orderable generic part number (the Eagle `value`). For these
 # deterministic devices card() sets the value automatically and turns the part's
@@ -738,6 +743,9 @@ def card(name,title,parts_ic,parts_small,nets,used_bus,labels=None,
         for rail in ("VCC","GND"):
             if rail in pins and (ref,rail) not in nets.get(rail,[]):
                 nets.setdefault(rail,[]).append((ref,rail))   # skip if already wired by hand
+    dnp={r for r,(_d,v) in list(parts_ic.items())+list(parts_small.items()) if "DNP" in v.upper()}
+    dnp|={decap_ref[i] for i,r in enumerate(icrefs) if r in dnp}
+    DNP[name]=dnp
     parts={"J1":("DIN96C","MABC96R")}
     parts.update(parts_ic); parts.update(parts_small); parts.update(decap)
     # Resolve the value field to the orderable part number (PN map wins for the
@@ -1379,7 +1387,9 @@ ic={"U1":("74245","DATA BUF 0"),"U2":("7430","IO PAGE"),"U3":("74138","DOE DEC")
  # rev B: a SECOND fully-decoded CF drive at $FF18-1F (drive 1). Its own data
  # buffer (U10) + strobe glue (U11) + header J5, so two CF-IDE adapters plug in as
  # two independent masters -- no unreliable True-IDE master/slave. The OS already
- # supports /d1 (dual-volume); firmware CFSETL/CFINIT pick the port base by drive.
+ # supports /d1 (dual-volume), but the firmware and emulator still select drive 1
+ # with the ATA device bit on $FF10-17; CFSETL/CFINIT need a drive-selectable port
+ # base before drive 1 on this card works (BACKLOG NEXT).
  "U10":("74245","DATA BUF 1"),"U11":("7410","74HCT10")}
 sm={"J2":("IDE40","IDE-40 D0"),"J5":("IDE40","IDE-40 D1"),
  "RN1":("SIP9","8X10K"),"RN3":("SIP9","8X10K"),

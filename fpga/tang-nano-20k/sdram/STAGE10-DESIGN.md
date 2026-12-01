@@ -89,6 +89,10 @@ verbatim where we adopt the verb (e.g. DRAW=28, DRAW3=2A, CLBEG=38) so
 the reference card in appendix K stays useful; P8X-only verbs (TRI3,
 FLIP, PAGE...) take unused opcodes.
 
+> Note (2026-12-01): as built, **hex** mode is the power-up default
+> (`glmode` 0 in p8xemu.c; docs/p8x-graphics-theory.md §3); `CA` switches
+> to ASCII.
+
 **ASCII mode** (power-up default, like the PGC): keyword + decimal
 parameters, delimiters space/tab/comma/semicolon/CR/LF, `-` negates.
 Long and short keyword forms (DRAW3 / D3). CA switches to ASCII, CX to
@@ -312,6 +316,8 @@ byte-identical emulator-vs-RTL (c_gl_rtl_test), 92-PASS make test.
   every POINT probe exact, cube spins itself via CLOOP).** The retained-scene system, PGC
   chapter 3.9 shrunk to the P8X:
 
+  - (Note 2026-12-01: the build has **64** lists, `CLNUM 64` in
+    p8xemu.c; see docs/p8x-graphics-theory.md §6.)
   - **Storage**: 256 lists in SDRAM at $100000 (the retired record
     list's home; the g-port master returns for exactly this), fixed
     4KB slots — list n at $100000 + n*4096, byte length in the slot's
@@ -504,7 +510,8 @@ byte-identical emulator-vs-RTL (c_gl_rtl_test), 92-PASS make test.
     a char, fold, map (slot = ch[5:0]^$20), and if the glyph is
     defined replay it via the unchanged fetcher with rp_bank set; the
     G_OP redirect re-enters the loop while chars remain. Undefined
-    glyphs skip silently. TEXT/TDEFIN inside a list is DEFERRED
+    glyphs skip silently. (Note 2026-12-01: superseded by 10k below,
+    which made TEXT work inside command lists.) TEXT/TDEFIN inside a list is DEFERRED
     (error 5, both when recorded and when replayed) -- a second replay
     context is the cost, noted for a successor.
   - **The ASCII form emits one single-char TEXT per character**
@@ -638,6 +645,9 @@ door, then close it. One verb at a time, each shipped end to end.
   starved verb EATS the following PIXRD bytes -- split the string);
   and the RTL battery's PRX bench is SELF-checking (RB words, no
   frame to compare).
+- (Note 2026-12-01: GTEXT came back the same day, `8dbedc82`, as pure-GL
+  2D sugar over PGC TEXT; BASIC token `$AF`, `DOGTEXT` in p8xbasic.asm.
+  See basic/p8x-basic-guide.md.)
 - **GTEXT -- RETIRED OUTRIGHT 2026-09-01 (decided: go full with PGC
   TEXT).** No migration: PGC TEXT with a LOADED font replaced it.
   The OS streams /FONT.GL to the GL port at boot (FONTLD, after

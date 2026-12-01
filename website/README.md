@@ -23,8 +23,9 @@ a readable view of them, with navigation and search.
 looking at the site locally is not counted as a visit.
 
 **Publishing.** `.github/workflows/website.yml` runs on every push to `main` (or by hand: Actions -> website -> Run
-workflow): it builds `website/build.sh publish` on GitHub's machine, so every push proves the site builds. It deploys
-to GitHub Pages only when the repository variable `PAGES_DEPLOY` is `true` (Settings -> Secrets and variables ->
-Actions -> Variables) and Pages is on (Settings -> Pages -> Source: GitHub Actions); until then nothing is published.
-The address will be `https://p8x.cottageworker.com` (a CNAME record at the domain's DNS host, Gandi, and the custom domain in
-Settings -> Pages); `site_url` in `mkdocs-publish.yml` already names it.
+workflow): it builds `website/build.sh publish` on GitHub's machine, so every push proves the site builds. Its
+deploy job runs only when the repository variable `PAGES_DEPLOY` is `true` (Settings -> Secrets and variables ->
+Actions -> Variables), with Pages on (Settings -> Pages -> Source: GitHub Actions); with the variable unset or
+anything else, the workflow only builds. Deploying is on: the site is live at `https://p8x.cottageworker.com` (a
+CNAME record at the domain's DNS host, Gandi, and the custom domain in Settings -> Pages), the address `site_url` in
+`mkdocs-publish.yml` names.

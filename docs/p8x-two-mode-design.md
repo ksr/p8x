@@ -103,7 +103,7 @@ command. Independent of the graphics work; needed before the transfer app.
 | `wdesk` FILES browser | **Foundation** → the Finder desktop |
 | `wdesk` TERM | **Foundation** → the Term app |
 | scattered `peek(GLID)` checks | **Replaced** by the `GFXPRES` flag |
-| resident WM kernel: tiled windows, z-order, drag, per-window records, `SYS_WKOPEN/RAISE/GET/TOP/…` | **Retired** (not needed for full-screen apps) — keep only what the app frame reuses |
+| resident WM kernel: tiled windows, z-order, drag, per-window records, `SYS_WKOPEN/RAISE/GET/TOP/…` | **To retire** (not needed for full-screen apps) — keep only what the app frame reuses. Not done yet: the kernel still ships in the OS (`SYS_WKINIT`…`SYS_WKSINK`, `$2027`–`$204E`) with the tiled `desk`/`wdesk`, and retiring them is on the backlog |
 
 ## Phases (dependency order)
 

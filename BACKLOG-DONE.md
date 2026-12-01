@@ -575,6 +575,91 @@ decisions NOT to do something live under **WONT-DO / SUPERSEDED** in BACKLOG.md.
 
 ---
 
+## Moved from BACKLOG by the 2026-12-01 docs audit
+
+Items that were still listed as open in BACKLOG.md but are done or superseded.
+Each keeps its text as it stood; the first line says what settled it.
+
+- [x] **Disassembler — shipped.** `os/commands/disasm.c` with its asm twin
+      (`os/commands-asm/disasm.asm`); the opcode table is generated from
+      `genucode.OPC` by `generators/gen_p8xdis.py` (`lib_distab.c`/`.inc`), and
+      `emulator/test/c_disasm_test.sh` tests it. The item as it stood:
+  - **Disassembler (reverse assembler): point it at an address block, get
+        assembler back.** A tool that walks a memory/file region and decodes each
+        byte stream back into P8X mnemonics + operands — the inverse of `p8xasm`.
+        Counterpart to the on-target ASM (#43); together they round-trip code on
+        the machine (DUMP shows hex, this shows instructions). Sketch:
+        - **Core:** a single opcode→(mnemonic, addressing-mode, length) table —
+          ideally *generated from the same source the assembler/emulator use* so it
+          can't drift (the ISA table is canon; don't hand-maintain a second copy).
+          Linear sweep from the start address: read opcode, look up length, format
+          the operand per its mode (`#imm`, `$abs`, `$zp`, relative-branch target
+          as `$abs` so output re-assembles), advance, repeat.
+        - **Output:** re-assemblable text — emit a leading `.org`, optional `addr:
+          bytes` columns (like a listing), and resolve branch displacements to
+          absolute targets. Round-trip test: `disasm` a known `.bin`, re-`p8xasm`
+          it, assert byte-identical (the strongest correctness check).
+        - **Where:** start as a **host tool** (`tools/p8xdis.py`, fast to iterate +
+          easy round-trip test in `make test`), then optionally an on-target `/BIN`
+          program (`disasm.c`) once the table can be shared — pairs with DUMP for
+          on-machine reverse-engineering. Caveat: pure linear sweep mis-decodes
+          data interleaved with code (no control-flow tracing) and can't recover
+          labels/comments — acceptable for a v1; a later pass could follow branches
+          to mark code vs. data.
+
+- [x] **Single-interface card — all four remaining steps done.** (a) `lib_gfx`
+      emits GL and no longer touches `$FF20`; (b) `PIXRD` is the GL pixel-read
+      verb; (c) `BLIT` is the card-side blit; (d) the `$FF20` window closed
+      2026-09-01 (graphics theory §1). The item as it stood:
+  - **Single-interface card: what remains after the BASIC migration
+        (2026-08-31).** DONE: the category-2 statements (LINE, BOX,
+        CIRCLE, CLS, PIXELW) emit GL -- chosen WINDOW-space
+        semantics (y up), full-screen window established by BASIC at
+        cold start and after the native RESETF (the raw port's is
+        DEGENERATE), PRMFIL shadowed at PRMSH so BOX/CIRCLE restore it,
+        everything records inside CLBEG/CLEND, bridge-proven (BURST
+        frames on the wire). BASIC's device door is down to the DMA gap:
+        PIXELR() read, IMAGE write, GTEXT's rasterizer. REMAINING for
+        the single-interface end state: (a) the C gfx library (lib_gfx
+        C+asm twins) still drives $FF20 -- same migration decision
+        there; (b) a GL pixel-read verb (IMAGER/PIXRD through the RB
+        FIFO, ~50-80 LUT); (c) the card-side blit (the faster-image-
+        transfer item) for IMAGE/GTEXT-class raw speed; then (d) the
+        $FF20 window can close for ~100-150 LUT net of the read verb.
+
+- [x] **Stage 9 candidates for the geometry engine — superseded.** The stage-8b
+      engine and its `$FF40` window were retired at stage 10b; the GL engine at
+      `$FF50` (stages 10a-k) has pens, 64 command lists and BASIC statements
+      (graphics theory §9). The item as it stood:
+  - **Stage 9 candidates for the geometry engine (2026-08-20).** The 8b
+        engine (STAGE8B-DESIGN.md) deliberately left rungs: colour per edge
+        (the engine draws white-only; a per-edge or per-list pen), a list-base
+        register / multiple lists (one fixed list at $100000 today), indexed
+        meshes (shared vertices instead of 12 bytes per edge), camera helpers
+        (sin/cos stays software by design — but a matrix-compose helper could
+        live in lib_g3d), and BASIC statements over the engine (needs arrays
+        or a statement-level world builder). Filled faces / hidden lines are
+        a different algorithm class — their own design first.
+
+- [x] **Finder mouse support — done 2026-09-16** (two-mode design, P4: a
+      following crosshair cursor, open on a single click, the FILE menu driven by
+      click, through `lib_ptr`). It was a sub-item of "Finder desktop (two-mode
+      P4)"; as it stood:
+    - **Mouse** support (via lib_ptr, keyboard-only today). (The Apps menu -- press
+      `a` -- and the **FILE menu** -- press `f`: rename / duplicate / move / new
+      folder / delete -- both shipped 2026-09-10. The file ops delegate to
+      mv/cp/del/rmdir/mkdir through the launch-and-return chain, so P8XFS needs no
+      rename/rmdir primitive; `c_finder_fileops_test.sh`.)
+
+- [x] **Finder File menu — shipped 2026-09-10** (`f` opens it: rename /
+      duplicate / move / new folder / delete; `os/commands/finder.c`). The
+      apps-take-over-the-bar half stays open under "Real pull-down menus" in
+      BACKLOG.md. It was a sub-item of "Finder desktop (two-mode P4)"; as it stood:
+    - **Finder File menu.** The bar has an Apps dropdown (`a`) but no *File* menu;
+      the notes want one (open / duplicate / rename / move / quit) — pairs with the
+      rename/duplicate/move file ops above. Apps likewise should take over the bar
+      with a real File/Quit dropdown rather than the key-hint strip Write/Term draw.
+
 ## Userland text tools — the shipped parts (lifted from IDEAS 2026-07-16)
 
 Trimmed out of the "Userland text tools" IDEAS item, which had become a long

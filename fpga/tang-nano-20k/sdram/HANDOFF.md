@@ -10,6 +10,12 @@ double buffering (8b) — all verified on the board. The chronology below is
 kept as written, oldest first; the **State** section at the bottom is
 current.
 
+> **HISTORICAL** (note 2026-12-01) — this file stops at stage 10f
+> (2026-08-27) and the `sdram-framebuffer` branch it describes is merged
+> into `main`; its **State** section is no longer current. For the device
+> as built see [docs/p8x-graphics-theory.md](../../../docs/p8x-graphics-theory.md),
+> `STAGE10-DESIGN.md` and [../README.md](../README.md).
+
 240x136 and `SCREEN` were retired -- nothing needed them, and dropping them
 removed the read-modify-write path entirely (a 2 bpp artefact, never an SDRAM
 one).
@@ -164,6 +170,7 @@ deterministic. No logic theory explains sparkle.
 
 ## State
 
+(Note 2026-12-01: the branch has since been merged into `main`.)
 Branch `sdram-framebuffer`, `main` untouched throughout. **STAGE 6 SHIPPED
 (2026-08-18, same day it was designed):** the board is RGB565 end to end. The
 7,450-LUT4 bitstream is IN FLASH; the SD card carries the RGB() BASIC (cloned
@@ -462,6 +469,9 @@ Three operational notes for whoever drives the board over serial next:
   with the openFPGALoader reload, and when sessions repeatedly bounce, reset
   the board by hand at the bench rather than burning retries -- eyes on
   the panel are also the best verdict available.
+- (Note 2026-12-01: superseded by the 2026-08-26 session note above — the
+  port-open does NOT reset this board; probe with PING. See
+  `../CARD-EDGE-DESIGN.md` and `../tools/glbridge.py`.)
 - **Opening the serial port resets the machine.** Any scripted interaction must
   do everything in ONE session; a second open finds the monitor again, and its
   `?` replies to BASIC lines look confusingly like an interpreter fault.

@@ -282,7 +282,7 @@ It compiles real OS command
 source (e.g. `pwd.c`). Codegen is verified **behaviourally** (compile → asm →
 run → diff output; `emulator/test/os_cc_test.sh`).
 
-Known gaps are listed under "cc — KNOWN LIMITATIONS" in [`BACKLOG.md`](../BACKLOG.md)
+Known gaps are listed under "cc — KNOWN LIMITATIONS" in [`BACKLOG-DONE.md`](../BACKLOG-DONE.md)
 (highlights: 16-bit `int` only; no `unsigned`/`typedef`/`enum`/`union`/`sizeof`;
 struct member names must be unique program-wide, no struct params/returns; `+`
 doesn't scale pointers by element size; preprocessor is `//#use` + object-like

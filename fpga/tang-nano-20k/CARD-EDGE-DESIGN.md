@@ -100,7 +100,8 @@ commands; there is no card-initiated traffic except replies.
 
 Reset story: opening the port MUST NOT reset the card (lesson learned:
 the current board does not reset on open either — probe, never
-assume). PING is the state probe. A protocol-level RESET is
+assume; probed 2026-08-26, sdram/HANDOFF.md, which supersedes that file's
+2026-08-18 note that opening the port resets the machine). PING is the state probe. A protocol-level RESET is
 deliberately absent from v1: the GL RESETF verb already covers
 graphics state, and a wedged bridge FSM is reflash territory.
 
@@ -180,9 +181,13 @@ keeping lcd in flash) is a per-board personality choice.
 - One serial port, two personalities: scripts must PING to learn who
   is listening (a monitor banner means lcd personality; PING replies
   mean card) — never assume.
-- Idle means TWO polls: GLSTAT bit6 clears while the 2D engine may
+- Idle meant TWO polls: GLSTAT bit6 clears while the 2D engine may
   still be draining its final span to SDRAM (tb_gcard found the frame
-  19 pixels short). Hosts poll GLSTAT.busy then GSTAT.busy. (BASIC's
+  19 pixels short). Hosts polled GLSTAT.busy then GSTAT.busy until the
+  single-interface migration (2026-09-01) closed the `$FF20` window;
+  GSTAT is gone from the host's view, so hosts poll GLSTAT.busy only, and
+  any later GL work (PIXRD included) is sequenced behind the drain by the
+  walker itself (`tools/glbridge.py` `wait_idle`). (BASIC's
   GCHECK once did the same dance before probing GID0; it is GLID-only
   since the single-interface migration — GLID answers regardless of
   walker state.)
