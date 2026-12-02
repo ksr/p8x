@@ -1,7 +1,7 @@
 # Stage 8 — arithmetic to the fabric: the MDU, then the geometry engine
 
 > **HISTORICAL** (note 2026-12-01) — 8a shipped: the MDU at `$FF30` is in
-> every FPGA build (`fpga/rtl/p8x_mdu.v` over `mdu_core.v`). The 8b geometry
+> every CPU build, `cpu` and `lcd` (`fpga/rtl/p8x_mdu.v` over `mdu_core.v`; the `card` build uses `mdu_core.v` for its geometry but has no MDU at `$FF30`). The 8b geometry
 > engine is `STAGE8B-DESIGN.md`; its `$FF40` interface was retired at stage
 > 10b. "Being built" below is as written at the time.
 
