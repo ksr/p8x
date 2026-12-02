@@ -99,7 +99,7 @@ generated `fpga/rtl/memmap.vh`).
 | `$FF52` | GLRB | pop one read-back byte |
 | `$FF53` | GLERR | pop one error byte |
 | `$FF54` | GLID | `'G'` presence probe |
-| `$FF30–$FF3F` | MDU | multiply-divide unit (`p8x_mdu.v`, every build) |
+| `$FF30–$FF3F` | MDU | multiply-divide unit (`p8x_mdu.v`, every CPU build: `cpu`, `lcd`; the `card` build, the bridge, has `mdu_core.v` for its geometry but no MDU at `$FF30`) |
 | `$FF20–$FF2F` | — | retired device window: floats `$FF` |
 
 The rest of the shared map is not realised on the board: the switch and LED
