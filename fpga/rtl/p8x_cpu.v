@@ -141,7 +141,7 @@ module p8x_cpu(
     case (doe)
       4'd1: bus = A;                4'd2: bus = B;
       4'd3: bus = T;                4'd4: bus = T2;
-      4'd5: bus = rres;             4'd6: bus = {4'b0, fV, fN, fZ, fC};
+      4'd5: bus = rres;             4'd6: bus = {4'hF, fV, fN, fZ, fC};  // D4-D7 undriven on TTL: pull-ups
       4'd7: bus = mem_din;          4'd8: bus = addr[7:0];
       4'd9: bus = addr[15:8];       default: bus = 8'hFF;   // idle
     endcase

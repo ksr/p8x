@@ -2375,7 +2375,7 @@ int main(int argc,char**argv){
         case 1: bus=A; break;   case 2: bus=B; break;
         case 3: bus=T; break;   case 4: bus=T2; break;
         case 5: bus=r; break;
-        case 6: bus=fC|fZ<<1|fN<<2|fV<<3; break;
+        case 6: bus=0xF0|fC|fZ<<1|fN<<2|fV<<3; break;  /* D4-D7 undriven: pull-ups read 1 */
         case 7: bus=memrd(addr); break;
         case 8: bus=addr&0xFF; break;  case 9: bus=addr>>8; break;
         }

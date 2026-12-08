@@ -1721,6 +1721,13 @@ Nothing below has been built or measured.
 
 ## VERIFY
 
+- **The pushed flag byte reads `$F0 | flags` on the TTL machine** (2026-12-08). The
+  emulator (p8xemu.c, DOE = 6) and the RTL (p8x_cpu.v) now push `$F0 | flags`, on the
+  reasoning that `D4–D7` float to the backplane `RN1` pull-ups when the ALU card's `U23`
+  drives only `D0–D3`. On the first running TTL machine, take an interrupt and read the
+  stacked byte (or scope `D4–D7` during IRQ entry step 6) to confirm it. Software treats
+  bits 4–7 as undefined either way (ALU theory §3.6).
+
 - **Decide before the first board order** (held 2026-11-23: no P8X board is being
   ordered yet).
     - **bustest-card D1**: its own diode footprint and a re-route (details below).

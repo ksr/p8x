@@ -175,6 +175,15 @@ for interrupts), and (b) continuously (`!G2` tied to GND) drives the dedicated b
 flag lines `FC/FZ/FN/FV` (A27–A30, Y5–Y8) that the control card's condition mux
 reads for branches. The card does not drive `D4–D7` for DOE = 6.
 
+The flag byte pushed on interrupt entry (the only DOE = 6 step, IRQ entry step 6)
+therefore has its upper nibble set by the bus: `D4–D7` are not driven and the
+backplane's `RN1` pull-ups (backplane theory §4.2) make them read 1, so the stacked
+byte is `$F0 | flags`. The emulator and the FPGA push the same `$F0 | flags` (changed
+2026-12-08 to match the TTL machine; until then both pushed `$00 | flags`). RTI's
+restore (DLD = 5) takes only `D0–D3`, and no shipped software reads the stacked byte.
+**Software must treat bits 4–7 of the saved flag byte as undefined** (decided
+2026-12-08): the value is a property of the bus, not a guaranteed part of the format.
+
 ---
 
 ## 4. Worked example — `CMP` then `BLT` (signed less-than)
