@@ -216,7 +216,8 @@ fabricated, so each is either a note to add or a fix to make before ordering; wh
    history has no rev D: the changes after C3 are dated "C" rows.
 3. **Net names (§7):** list SPARE4–23, but `busnet()` in `gen_eagle.py` now names PSEL2, FC/FZ/FN/FV, LDZN, SHCIN,
    SETC, CLRC, BSEL and IRQ on those pins.
-4. **LED size:** the BOM says 3 mm; the footprint everywhere is 5 mm.
+4. **LED size:** settled 2026-12-08: 5 mm LEDs, matching the `LED_D5.0mm` footprint every board uses; the
+   BOM says 5 mm.
 5. **Bus connector:** §1 says no card mounting holes, while the backplane README mentions the screw ring the cards
    use and the BOM gives the cards' MABC96R "+M2.5 mounting holes". (The BOM's connector names agree with the
    boards since 2026-11-26: MABC96R on the cards, FABC96S on the backplane.)

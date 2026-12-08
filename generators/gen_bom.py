@@ -50,7 +50,7 @@ def part(dev,val):
     if dev=="LED":
         col={"GRN":"green","YEL":"yellow","RED":"red"}.get((re.search(r"(GRN|YEL|RED)$",v) or [None,""])[0] if re.search(r"(GRN|YEL|RED)$",v) else "","")
         col=next((c for k,c in (("GRN","green"),("YEL","yellow"),("RED","red")) if v.endswith(k)),"green")
-        return "LED 3mm %s"%col,"LED",pkg
+        return "LED 5mm %s"%col,"LED",pkg
     if dev=="LEDARR8": return "LED bar array, 8-segment (DIP)","LED",pkg
     if dev=="DIP8SW":  return "DIP switch, 8-position","Switch",pkg
     if dev=="SW2":     return "Switch SPST (momentary/toggle)","Switch",pkg

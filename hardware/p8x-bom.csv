@@ -8,9 +8,9 @@ Qty,Part (generic — verify on DigiKey),Package,Category,Populate,Notes,RefDes
 4,Pin header 2x3 0.1in (jumper block / ICSP),HDR2X3,Connector,yes,,control:JP1 io:JP1 io:JP2 ps2:JICSP
 1,Pin header 3-pin 0.1in,HDR3,Connector,yes,,memory:JWP
 1,"Terminal block, 2-pos 5.08mm (Phoenix MSTBA 2,5/2-G-5,08)",MSTBA-2,Connector,yes,,backplane:J11
-31,LED 3mm green,LED5,LED,yes,,alu:LED3 alu:LED4 backplane:LED1 bustest:D1 bustest:LED1 bustest:LED10 bustest:LED11 bustest:LED12 bustest:LED13 bustest:LED14 bustest:LED15 bustest:LED16 bustest:LED2 bustest:LED3 bustest:LED4 bustest:LED5 bustest:LED6 bustest:LED7 bustest:LED8 bustest:LED9 cf:LED3 cf:LED5 control:LED3 control:LED4 io:LED3 memory:LED3 memory:LED5 ps2:LEDKA ps2:LEDPWR regbank:LED3 regbank:LED4
-2,LED 3mm red,LED5,LED,yes,,control:LED5 memory:LED6
-10,LED 3mm yellow,LED5,LED,yes,,alu:LED5 cf:LED4 cf:LED6 io:LED4 memory:LED2 memory:LED4 memory:LED7 ps2:LEDKR ps2:LEDMR regbank:LED5
+31,LED 5mm green,LED5,LED,yes,,alu:LED3 alu:LED4 backplane:LED1 bustest:D1 bustest:LED1 bustest:LED10 bustest:LED11 bustest:LED12 bustest:LED13 bustest:LED14 bustest:LED15 bustest:LED16 bustest:LED2 bustest:LED3 bustest:LED4 bustest:LED5 bustest:LED6 bustest:LED7 bustest:LED8 bustest:LED9 cf:LED3 cf:LED5 control:LED3 control:LED4 io:LED3 memory:LED3 memory:LED5 ps2:LEDKA ps2:LEDPWR regbank:LED3 regbank:LED4
+2,LED 5mm red,LED5,LED,yes,,control:LED5 memory:LED6
+10,LED 5mm yellow,LED5,LED,yes,,alu:LED5 cf:LED4 cf:LED6 io:LED4 memory:LED2 memory:LED4 memory:LED7 ps2:LEDKR ps2:LEDMR regbank:LED5
 4,"LED bar array, 8-segment (DIP)",DIP16,LED,yes,,io:LA1 io:LM1 io:LM2 io:LM3
 5,74HCT00,DIP14,Logic IC,yes,,alu:U25 alu:U37 control:U4 io:U15 memory:U7
 1,74HCT02,DIP14,Logic IC,yes,,regbank:U34

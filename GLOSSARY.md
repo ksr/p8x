@@ -187,7 +187,7 @@ The word burned to the 4× 28C64 EPROMs and interpreted by the emulator. Bit map
 | **DIN96 / DIN96C** | DIN 41612 96-pin: backplane receptacle / card edge connector (the `C` variant carries the MABC96R mounting holes). |
 | **HDR3/4/40** | 0.1″ pin headers, N pins. |
 | **MSTBA-2** | 2-position 5.08 mm Phoenix MSTBA pluggable terminal block: the backplane's power entry, J11. (`gen_eagle.py`'s netlist keeps the first generation's 4-pin `TB4` header; `generators/bp_parts.py` puts the MSTBA in its place.) |
-| **LED5 / LEDARR8** | 3 mm LED footprint / 8-segment LED bar array (DIP). |
+| **LED5 / LEDARR8** | 5 mm LED footprint (`LED_D5.0mm`) / 8-segment LED bar array (DIP). |
 | **OSC4** | Full-can oscillator (4-pin DIP-style). |
 | **SW2P / SW2** | 2-pin switch footprint / device (RESET/RUN/STEP). |
 | **RNISO8** | Isolated 8-resistor network (SIP). |
