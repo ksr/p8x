@@ -74,7 +74,8 @@ SHUNTS={("control-card","JP1"):1,     # clock select: one row = 4/2/1 MHz
 # marker in a comment or only in the schematic): the io card's RTC support parts
 # (gen_eagle.py, io card: "rev C RTC support parts (DNP)") and the backplane's
 # CLK/CLKB AC termination (the backplane schematic: "100R DNP", "150pF DNP";
-# backplane design §3, "DNP initially").
+# backplane design §3, "DNP initially"). The io card's J3 header and the 100 nF
+# cap of every DNP IC (gen_eagle DNP) are DNP with their parts: decided 2026-12-08.
 EXTRA_DNP={("io-card","X3"),("io-card","BT1"),("io-card","J3"),
  ("backplane","R2"),("backplane","R3"),("backplane","C13"),("backplane","C14")}
 

@@ -12,7 +12,9 @@ LED display that turns the machine into an Altair-style "watch it think" front p
 > inverter in **U18** (74HCT14). Each channel has its own **DB9** socket and a
 > 2×3 jumper block that swaps RX/TX (straight or null-modem). A DS1302 real-time
 > clock (**U16**) is provisioned but not fitted (DNP): it is a bit-banged 3-wire
-> part on header J3, not memory-mapped. The text below describes the rev A
+> part on header J3, not memory-mapped. Its support parts are DNP with it: the
+> 32.768 kHz crystal X3, the coin-cell holder BT1, the 3-wire header J3 and U16's
+> own 100 nF cap C21 (decided 2026-12-08; the BOM marks all five DNP). The text below describes the rev A
 > circuit, which rev B keeps.
 
 | Address | Port |
