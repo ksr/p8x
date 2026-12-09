@@ -702,7 +702,7 @@ The size-blocked remainder (full `awk` with an evaluator, regex classes `[a-z]`,
 - **`find` already existed** (`os/commands/find.c`: recursive name/glob/substring
   over the CWD tree), with a hand-asm twin and man page.
 
-- **p8cc: forward declarations and mutual recursion now WORK (c57da4e).** The item
+- **p8cc: forward declarations and mutual recursion now WORK (b2b8a46).** The item
   recorded "no forward declarations or mutual recursion" as a confirmed subset gap
   and advised collapsing `expr`<->`primary` into one self-recursive `eval(minbp)`
   to dodge it. That advice is obsolete: forward prototypes parse and mutual

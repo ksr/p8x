@@ -367,13 +367,13 @@ remainder is why it is still here.
       card deferred): two CF cards as equal read/write P8XFS volumes, each with
       its own current directory, `0:`/`1:` prefixes, a switchable current drive,
       drive 0 = boot/default.
-      - **Emulator** (`a886a47`): `struct cf_state cf[2]`, `-c2 <img>`, ATA
+      - **Emulator** (`0dfb79a`): `struct cf_state cf[2]`, `-c2 <img>`, ATA
         DEV-bit routing (`CFHEAD` bit 0), absent-device safe.
-      - **Firmware** (`30f388b`): `DRVSEL` ORed into `CFHEAD` by `CFSETL`/`CFINIT`;
+      - **Firmware** (`ab7dbb9`): `DRVSEL` ORed into `CFHEAD` by `CFSETL`/`CFINIT`;
         `CFSEL` ($0148) / `CFCURDRV` ($014B) jump-table entries; bounded
         `CFWAIT`/`CFDRQ` (~4096 polls) so an absent drive times out, not hangs.
         `cf2_test.sh`.
-      - **OS** (`dd7beb4`): `CURDRIVE` + a drive-1 CWD backing block; `SWITCHDRV`
+      - **OS** (`8c199c2`): `CURDRIVE` + a drive-1 CWD backing block; `SWITCHDRV`
         (swap working↔backing CWD, lazy `CFINIT` via a `DRVINIT` bitmask);
         `PARSEDRIVE` in `RV_START` (one-shot `N:` prefix → resolve from that
         drive's root); bare `0:`/`1:` switch (`CKDRIVESW`), `CD N:/dir`, prompt
@@ -397,7 +397,7 @@ remainder is why it is still here.
       DEV bit picks who runs the command), so the emulator now mirrors feature/LBA
       writes to both devices and routes only data/command to the active one. This
       is the same defect that stalled single-command `CP 1:/X 0:/Y`.
-      **Firmware foundation (`152a51a`):** `CFSEL` lazy-`CFINIT`s a drive on first
+      **Firmware foundation (`f5f16b5`):** `CFSEL` lazy-`CFINIT`s a drive on first
       select (`CFIMASK`); BIOS read/write streams carry their own drive
       (`ROSDRV`/`WOSDRV`, captured by `FOPEN`/`FWOPEN`, re-asserted by
       `FG_FILL`/`FW_FLUSH`/`FCLOSE`). Full suite green; single-drive byte-identical.
@@ -551,7 +551,7 @@ remainder is why it is still here.
       **No ABI change:** commands still receive a raw string, they just make one
       call instead of four. `lib_apath.c`'s abspath() stays — cp/mv/diff need the
       path STRING, not just an open.
-      **Also kills the FSDIRBUF/SBUF footgun** (see the cat fix, eda2b7f): any
+      **Also kills the FSDIRBUF/SBUF footgun** (see the cat fix, 8f0cc47): any
       command that opens a file while its stdout is a redirect must currently
       remember to FSDIRBUF its dir scan off SBUF, or the scan overwrites the
       redirect's buffered output. That belongs in the OS once, not in every command
@@ -586,7 +586,7 @@ remainder is why it is still here.
       making commands resolve paths and expand globs" thesis. This is the cheap half.
 
 - [ ] **CWDPATH is 48 bytes — deep paths truncate (2026-07-16).** `SETPATH` now
-      bounds appends (b41f5f1), so a path deeper than the buffer clamps instead of
+      bounds appends (34176e7), so a path deeper than the buffer clamps instead of
       overflowing into INMODE/INARM/CWDLH — but it still *truncates*. A real tree
       deeper than 47 chars leaves CWDPATH short, and since `SYS_GETCWD` hands that
       string to programs to resolve relative paths, a command run from a deep
@@ -1086,7 +1086,7 @@ Nothing below has been built or measured.
       **Trigger: do this when the TPA size ceiling actually bites.** That is the
       real motivation — vi.c compiles to 32.7 KB of the 38 KB TPA, and grep sits
       close enough that a single //#use pushed its SOURCE over p8cc.c's buffer
-      (b19ae24). Until something misses the TPA, the cost/benefit does not clear.
+      (5347c61). Until something misses the TPA, the cost/benefit does not clear.
       Pairs with `SYS_OPEN` in NEXT: together they are the whole "stop making
       commands resolve paths and expand globs" thesis; SYS_OPEN is the cheap half
       and needs no ABI change, this is the expensive half.
@@ -1096,8 +1096,8 @@ Nothing below has been built or measured.
       at the top of the file. The medium/low items below remain unverified, and
       nothing under `fpga/` has ever been reviewed.* ~417 items across
       68 files from the fresh-eyes review. The 6 high-severity are all fixed; two
-      mechanical/logic sweeps landed (59c46f7 Wave 1, bbad538 Wave 2) plus the
-      hot-path bounds (ac6f414) and BASIC STEP (f0888da). What is left is mostly
+      mechanical/logic sweeps landed (bf2335f Wave 1, b387010 Wave 2) plus the
+      hot-path bounds (dbf24a7) and BASIC STEP (6339cda). What is left is mostly
       efficiency and docs findings, and a tail of medium ones.
       **The review is PLAUSIBLE CLAIMS, NOT VERIFIED DEFECTS.** Measured on the two sweeps: **215 claims rejected vs 85 applied** —
       more than twice as many wrong as right. Several were already fixed but still
@@ -1430,7 +1430,7 @@ Nothing below has been built or measured.
       note in the compiler docs): **no `break`/`continue`** — still true; restructure
       loops with a flag / condition (`p8cc.c` itself does this in `register_struct`).
 
-      ~~no forward declarations or mutual recursion~~ — **NO LONGER TRUE (c57da4e).**
+      ~~no forward declarations or mutual recursion~~ — **NO LONGER TRUE (b2b8a46).**
       Forward prototypes parse and mutual recursion works; verified on the machine
       with both compilers (`is_even`/`is_odd` round-trip: EVEN-OK/ODD-OK/MUTUAL-OK),
       and `p8cc.c` now relies on a forward prototype itself (`int toobig(char *);`).
@@ -1916,7 +1916,7 @@ with real analysis; the full reasoning is in
   Acting on this (from a CODE_REVIEW finding) shipped a BUFFER OVERFLOW that the
   full 87-test suite passed — cmp.c counts past its 8K buffer deliberately, and a
   signed `<` made a 40000-byte file write b1[40000] into an 8192-byte array
-  (reverted, 88ba592). The real fix is adding `unsigned` to the subset and
+  (reverted, d3be744). The real fix is adding `unsigned` to the subset and
   migrating every size onto it — a language feature, not a bug fix.
   `>>` is separately fine to leave: every shipped use is masked (`(v >> 8) & 255`).
 
@@ -1944,8 +1944,8 @@ with real analysis; the full reasoning is in
       This is what Milestone A built and tested. TRUE, and the c_selfhost test
       guards it.
     - **self-compile** — the p8cc.c bootstrap compiles p8cc.c and emits complete,
-      correct asm. NOW TRUE (c57da4e fixed a forward-prototype bug that silently
-      dropped 22 of 90 function bodies; b19ae24 raised src 32K->64K and 32 other
+      correct asm. NOW TRUE (b2b8a46 fixed a forward-prototype bug that silently
+      dropped 22 of 90 function bodies; 5347c61 raised src 32K->64K and 32 other
       host-side tables). 90/90 bodies, zero undefined.
     - **self-host** — the compiler RUNS on the P8X. FALSE and staying that way:
       the self-compiled output stops at the assembler with "address past 64K"

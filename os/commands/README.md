@@ -298,7 +298,7 @@ commands inside these limits, especially for `p8cc.c` parity):
   spills the rest as code. Reword (no literal `*/`) or use `//` line comments.
 - **No `break`/`continue`** (rejected by `p8cc.py`) — fold the exit into the loop
   condition, or use a flag.
-- **Forward declarations and mutual recursion work** since `c57da4e` (both
+- **Forward declarations and mutual recursion work** since `b2b8a46` (both
   compilers; `p8cc.c` itself uses a forward prototype). They were once dropped
   by `p8cc.c`, which is why older commands define callees first.
 - **`<`/`>` are UNSIGNED** — never return a negative sentinel and test `< 0`

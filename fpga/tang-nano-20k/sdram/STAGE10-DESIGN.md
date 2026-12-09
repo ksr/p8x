@@ -645,7 +645,7 @@ door, then close it. One verb at a time, each shipped end to end.
   starved verb EATS the following PIXRD bytes -- split the string);
   and the RTL battery's PRX bench is SELF-checking (RB words, no
   frame to compare).
-- (Note 2026-12-01: GTEXT came back the same day, `8dbedc82`, as pure-GL
+- (Note 2026-12-01: GTEXT came back the same day, `466ffd66`, as pure-GL
   2D sugar over PGC TEXT; BASIC token `$AF`, `DOGTEXT` in p8xbasic.asm.
   See basic/p8x-basic-guide.md.)
 - **GTEXT -- RETIRED OUTRIGHT 2026-09-01 (decided: go full with PGC
